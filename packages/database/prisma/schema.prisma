@@ -1,0 +1,810 @@
+// Anfitri - Schema completo do banco
+// PostgreSQL 16 + pgvector
+// 
+// Princípios de design:
+// - Multi-tenant: tudo escopo por organization (imobiliária)
+// - LGPD: soft delete + audit log + retenção configurável
+// - Auditoria: created_at, updated_at, created_by em entidades críticas
+// - IDs: cuid2 (curtos, ordenáveis, sem colisão)
+// - Embeddings: pgvector para busca semântica de imóveis
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions", "fullTextSearchPostgres"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector", schema: "public"), pg_trgm, unaccent]
+}
+
+// ============================================================================
+// CONTAS E ORGANIZAÇÕES (multi-tenant)
+// ============================================================================
+
+model Organization {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  cnpj          String?  @unique
+  logoUrl       String?
+  primaryColor  String?  @default("#0F6E56")
+  
+  // Plano e billing
+  plan          Plan     @default(TRIAL)
+  planStartedAt DateTime @default(now())
+  trialEndsAt   DateTime?
+  subscriptionId String? // Stripe subscription
+  
+  // Limites do plano (cache desnormalizado pra evitar lookup)
+  maxBrokers     Int     @default(1)
+  maxProperties  Int     @default(50)
+  maxAiMessages  Int     @default(1000) // mensal
+  
+  // Configurações
+  settings       Json    @default("{}")
+  toneOfVoice    String? // tom de voz da IA, prompt customizado
+  businessHours  Json    @default("{}") // { "monday": { "start": "09:00", "end": "18:00" } }
+  
+  // LGPD
+  dataRetentionDays Int @default(365) // retenção de conversas
+  dpoEmail       String?
+  
+  // Status
+  status         OrgStatus @default(ACTIVE)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  // Relacionamentos
+  users          User[]
+  brokers        Broker[]
+  properties     Property[]
+  leads          Lead[]
+  conversations  Conversation[]
+  visits         Visit[]
+  whatsappAccounts WhatsappAccount[]
+  auditLogs      AuditLog[]
+  imports        ImportJob[]
+  
+  @@index([slug])
+  @@index([status])
+  @@map("organizations")
+}
+
+enum Plan {
+  TRIAL
+  SOLO
+  IMOBILIARIA
+  PERFORMANCE
+}
+
+enum OrgStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+// ============================================================================
+// USUÁRIOS (login, dono da imobiliária e admins)
+// ============================================================================
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  emailVerified  Boolean  @default(false)
+  name           String
+  avatarUrl      String?
+  phone          String?
+  
+  // Auth (BetterAuth integration)
+  passwordHash   String?
+  googleId       String?  @unique
+  
+  // Role e org
+  organizationId String
+  role           UserRole @default(BROKER)
+  
+  // Sessões
+  lastLoginAt    DateTime?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  broker         Broker?
+  sessions       Session[]
+  auditLogs      AuditLog[]
+  
+  @@index([organizationId])
+  @@index([email])
+  @@map("users")
+}
+
+enum UserRole {
+  OWNER      // dono da imobiliária, vê tudo
+  ADMIN      // gestor, vê tudo da org
+  BROKER     // corretor, vê só leads dele
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  token        String   @unique
+  expiresAt    DateTime
+  userAgent    String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([token])
+  @@map("sessions")
+}
+
+// ============================================================================
+// CORRETORES
+// ============================================================================
+
+model Broker {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  organizationId String
+  
+  // Dados profissionais
+  creci          String?  // CRECI do corretor
+  bio            String?
+  specialties    String[] // ["aluguel", "comercial", "alto-padrão"]
+  
+  // Integrações pessoais
+  googleCalendarId String? // calendário onde criar eventos
+  googleRefreshToken String? // refresh token criptografado
+  
+  // Configurações de agenda
+  workingHours   Json     @default("{}") 
+  visitDurationMinutes Int @default(60)
+  bufferMinutes  Int      @default(30) // tempo entre visitas pra deslocamento
+  
+  // Distribuição de leads
+  acceptsNewLeads Boolean @default(true)
+  leadCapacity   Int     @default(50) // max leads ativos simultâneos
+  
+  // Stats (desnormalizados, atualizados via job)
+  totalLeads     Int     @default(0)
+  totalVisits    Int     @default(0)
+  totalSales     Int     @default(0)
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  leads          Lead[]
+  visits         Visit[]
+  properties     Property[] @relation("PropertyBroker")
+  
+  @@index([organizationId])
+  @@map("brokers")
+}
+
+// ============================================================================
+// IMÓVEIS
+// ============================================================================
+
+model Property {
+  id             String   @id @default(cuid())
+  organizationId String
+  
+  // Identificação
+  internalCode   String?  // código interno da imobiliária
+  title          String
+  description    String?  @db.Text
+  
+  // Tipo e finalidade
+  type           PropertyType
+  purpose        PropertyPurpose
+  status         PropertyStatus @default(AVAILABLE)
+  
+  // Localização
+  address        String
+  number         String?
+  complement     String?
+  neighborhood   String
+  city           String
+  state          String
+  zipCode        String
+  latitude       Float?
+  longitude      Float?
+  
+  // Características
+  bedrooms       Int?
+  bathrooms      Int?
+  suites         Int?
+  parkingSpots   Int?
+  totalAreaM2    Float?
+  privateAreaM2  Float?
+  floorNumber    Int?
+  yearBuilt      Int?
+  
+  // Valores (em centavos pra evitar float)
+  salePriceCents     BigInt?
+  rentPriceCents     BigInt?
+  condoFeeCents      BigInt?
+  iptuYearCents      BigInt?
+  
+  // Características booleanas (índice composto facilita filtros)
+  hasPool        Boolean @default(false)
+  hasGym         Boolean @default(false)
+  hasElevator    Boolean @default(false)
+  hasBalcony     Boolean @default(false)
+  hasBarbecue    Boolean @default(false)
+  isFurnished    Boolean @default(false)
+  acceptsPets    Boolean @default(false)
+  
+  // Tags livres (extensível)
+  tags           String[] @default([])
+  
+  // Mídia
+  photos         PropertyPhoto[]
+  videoUrl       String?
+  virtualTourUrl String?
+  floorPlanUrl   String?
+  
+  // IA: embedding pra busca semântica
+  // Geramos a partir de title + description + features
+  embedding      Unsupported("vector(1024)")? // Voyage embeddings
+  
+  // Corretor responsável
+  brokers        Broker[] @relation("PropertyBroker")
+  
+  // Origem (importação)
+  source         String?  // "manual", "csv", "zap", "viva_real"
+  sourceUrl      String?
+  importJobId    String?
+  
+  // Auditoria
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  leads          LeadInterest[]
+  visits         Visit[]
+  importJob      ImportJob? @relation(fields: [importJobId], references: [id])
+  
+  @@index([organizationId, status])
+  @@index([organizationId, type, purpose])
+  @@index([city, neighborhood])
+  @@index([salePriceCents])
+  @@index([rentPriceCents])
+  @@map("properties")
+}
+
+enum PropertyType {
+  APARTMENT
+  HOUSE
+  CONDO_HOUSE
+  COMMERCIAL_ROOM
+  COMMERCIAL_BUILDING
+  LAND
+  WAREHOUSE
+  FARM
+  OTHER
+}
+
+enum PropertyPurpose {
+  SALE
+  RENT
+  SEASONAL_RENT
+  SALE_OR_RENT
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  RESERVED
+  UNDER_NEGOTIATION
+  SOLD
+  RENTED
+  UNAVAILABLE
+}
+
+model PropertyPhoto {
+  id          String   @id @default(cuid())
+  propertyId  String
+  url         String
+  thumbnailUrl String?
+  caption     String?
+  order       Int      @default(0)
+  
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  
+  @@index([propertyId])
+  @@map("property_photos")
+}
+
+// ============================================================================
+// LEADS (clientes potenciais)
+// ============================================================================
+
+model Lead {
+  id             String   @id @default(cuid())
+  organizationId String
+  
+  // Identificação
+  name           String?
+  email          String?
+  phone          String   // chave pra match via WhatsApp
+  phoneE164      String   // formato +5511999999999
+  
+  // Perfil construído pela IA
+  profile        Json     @default("{}")
+  // ex: { 
+  //   "purpose": "buy", 
+  //   "budgetMinCents": 50000000, 
+  //   "budgetMaxCents": 80000000,
+  //   "regionsOfInterest": ["Itaim", "Vila Olímpia"],
+  //   "minBedrooms": 3,
+  //   "urgency": "high",
+  //   "personalNotes": "casado, 2 filhos, preocupado com escola",
+  //   "objections": ["preço alto", "andar baixo"]
+  // }
+  
+  // Status no funil
+  stage          LeadStage @default(NEW)
+  source         String?   // "zap", "viva_real", "facebook", "site", "indicacao"
+  sourceCampaign String?
+  
+  // Atribuição
+  brokerId       String?
+  
+  // Score IA
+  qualificationScore Int @default(0) // 0-100, calculado pela IA
+  temperature    LeadTemperature @default(COLD)
+  
+  // LGPD
+  consentGivenAt DateTime?
+  consentSource  String?  // "first_message", "form", etc
+  optOutAt       DateTime?
+  
+  // Stats
+  firstContactAt DateTime?
+  lastContactAt  DateTime?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  broker         Broker?      @relation(fields: [brokerId], references: [id])
+  conversations  Conversation[]
+  visits         Visit[]
+  interests      LeadInterest[]
+  
+  @@unique([organizationId, phoneE164])
+  @@index([organizationId, stage])
+  @@index([organizationId, brokerId])
+  @@index([phoneE164])
+  @@map("leads")
+}
+
+enum LeadStage {
+  NEW            // recém-chegado
+  CONTACTED      // primeira resposta enviada
+  QUALIFIED      // IA qualificou perfil
+  PROPOSAL       // proposta/imóvel enviado
+  VISIT_SCHEDULED // visita marcada
+  VISIT_DONE     // visita realizada
+  NEGOTIATING    // em negociação
+  WON            // fechou
+  LOST           // perdeu
+  COLD           // esfriou, follow-up programado
+}
+
+enum LeadTemperature {
+  COLD
+  WARM
+  HOT
+}
+
+// Tabela de interesse de lead em imóvel (N:M com metadata)
+model LeadInterest {
+  id          String   @id @default(cuid())
+  leadId      String
+  propertyId  String
+  
+  interest    InterestLevel @default(SHOWN)
+  source      String?  // "ai_recommended", "lead_requested"
+  notes       String?
+  
+  createdAt   DateTime @default(now())
+  
+  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  
+  @@unique([leadId, propertyId])
+  @@index([leadId])
+  @@index([propertyId])
+  @@map("lead_interests")
+}
+
+enum InterestLevel {
+  SHOWN         // IA mostrou
+  CLICKED       // lead pediu detalhes
+  REQUESTED_VISIT
+  REJECTED
+}
+
+// ============================================================================
+// CONVERSAS E MENSAGENS
+// ============================================================================
+
+model Conversation {
+  id             String   @id @default(cuid())
+  organizationId String
+  leadId         String
+  whatsappAccountId String
+  
+  // Status
+  status         ConversationStatus @default(ACTIVE)
+  handoverToHuman Boolean @default(false)
+  handoverReason String?
+  handoverAt     DateTime?
+  
+  // Sumarização (gerado por IA periodicamente)
+  summary        String?  @db.Text
+  lastSummaryAt  DateTime?
+  
+  // Stats
+  messageCount   Int      @default(0)
+  lastMessageAt  DateTime?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead           Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  whatsappAccount WhatsappAccount @relation(fields: [whatsappAccountId], references: [id])
+  messages       Message[]
+  
+  @@unique([leadId, whatsappAccountId])
+  @@index([organizationId, status])
+  @@map("conversations")
+}
+
+enum ConversationStatus {
+  ACTIVE
+  PAUSED
+  CLOSED
+  ARCHIVED
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  
+  // Direção e canal
+  direction      MessageDirection
+  channel        MessageChannel @default(WHATSAPP)
+  
+  // Conteúdo
+  type           MessageType
+  content        String   @db.Text
+  
+  // Mídia (se aplicável)
+  mediaUrl       String?
+  mediaMimeType  String?
+  mediaCaption   String?
+  
+  // Áudio: transcrição
+  transcription  String?  @db.Text
+  
+  // Identificadores externos
+  externalId     String?  // whatsapp message id
+  externalStatus String?  // sent, delivered, read, failed
+  
+  // Origem (se outbound)
+  sentBy         MessageSender @default(AI)
+  userId         String?  // se humano enviou
+  
+  // IA: contexto da geração
+  aiMetadata     Json?    // { model, tokens, latency, tool_calls }
+  
+  // Timestamps
+  sentAt         DateTime @default(now())
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  
+  createdAt      DateTime @default(now())
+  
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  @@index([conversationId, sentAt])
+  @@index([externalId])
+  @@map("messages")
+}
+
+enum MessageDirection {
+  INBOUND   // lead → anfitri
+  OUTBOUND  // anfitri → lead
+}
+
+enum MessageChannel {
+  WHATSAPP
+  EMAIL    // futuro
+  SMS      // futuro
+}
+
+enum MessageType {
+  TEXT
+  AUDIO
+  IMAGE
+  VIDEO
+  DOCUMENT
+  LOCATION
+  TEMPLATE  // template Meta aprovado
+  INTERACTIVE // botões, listas
+}
+
+enum MessageSender {
+  AI
+  HUMAN     // corretor ou admin tomou controle
+  SYSTEM    // notificação automática
+}
+
+// ============================================================================
+// VISITAS
+// ============================================================================
+
+model Visit {
+  id             String   @id @default(cuid())
+  organizationId String
+  leadId         String
+  propertyId     String
+  brokerId       String
+  
+  // Agendamento
+  scheduledAt    DateTime
+  durationMinutes Int     @default(60)
+  
+  // Status
+  status         VisitStatus @default(SCHEDULED)
+  
+  // Google Calendar
+  googleEventId  String?
+  
+  // Briefing gerado por IA (visível no app do corretor antes da visita)
+  briefing       String?  @db.Text
+  
+  // Pós-visita
+  outcome        VisitOutcome?
+  outcomeNotes   String?  @db.Text
+  feedbackFromBroker String? @db.Text
+  
+  // Lembretes
+  reminder24hSentAt DateTime?
+  reminder2hSentAt  DateTime?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  cancelledAt    DateTime?
+  cancelReason   String?
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead           Lead     @relation(fields: [leadId], references: [id])
+  property       Property @relation(fields: [propertyId], references: [id])
+  broker         Broker   @relation(fields: [brokerId], references: [id])
+  
+  @@index([organizationId, scheduledAt])
+  @@index([brokerId, scheduledAt])
+  @@index([status])
+  @@map("visits")
+}
+
+enum VisitStatus {
+  SCHEDULED
+  CONFIRMED
+  HAPPENING
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  RESCHEDULED
+}
+
+enum VisitOutcome {
+  INTERESTED
+  NOT_INTERESTED
+  WANTS_NEGOTIATE
+  WANTS_OTHER_PROPERTIES
+  CLOSED_DEAL
+}
+
+// ============================================================================
+// WHATSAPP (Meta Cloud API)
+// ============================================================================
+
+model WhatsappAccount {
+  id             String   @id @default(cuid())
+  organizationId String
+  
+  // Meta identifiers
+  phoneNumberId  String   @unique // ID Meta do número
+  wabaId         String   // WhatsApp Business Account ID
+  phoneNumber    String   // +5511999999999
+  displayName    String
+  
+  // Credenciais (criptografadas via app-level encryption)
+  accessTokenEncrypted String @db.Text
+  webhookVerifyToken   String
+  
+  // Status
+  status         WhatsappStatus @default(PENDING)
+  qualityRating  String?  // GREEN, YELLOW, RED
+  messagingLimit String?  // TIER_50, TIER_250, TIER_1K, etc
+  
+  // Stats
+  messagesSentToday Int @default(0)
+  conversationsInitiatedToday Int @default(0)
+  
+  // Reset diário
+  countersResetAt DateTime?
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  disconnectedAt DateTime?
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversations  Conversation[]
+  templates      WhatsappTemplate[]
+  
+  @@index([organizationId])
+  @@map("whatsapp_accounts")
+}
+
+enum WhatsappStatus {
+  PENDING
+  CONNECTED
+  DISCONNECTED
+  BANNED
+  RATE_LIMITED
+}
+
+model WhatsappTemplate {
+  id             String   @id @default(cuid())
+  whatsappAccountId String
+  
+  // Meta template
+  name           String
+  language       String   @default("pt_BR")
+  category       String   // UTILITY, MARKETING, AUTHENTICATION
+  status         String   // APPROVED, PENDING, REJECTED
+  
+  components     Json     // estrutura completa do template
+  externalId     String?  // ID da Meta
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  whatsappAccount WhatsappAccount @relation(fields: [whatsappAccountId], references: [id], onDelete: Cascade)
+  
+  @@unique([whatsappAccountId, name, language])
+  @@map("whatsapp_templates")
+}
+
+// ============================================================================
+// IMPORTAÇÃO E ONBOARDING
+// ============================================================================
+
+model ImportJob {
+  id             String   @id @default(cuid())
+  organizationId String
+  
+  // Origem
+  type           ImportType
+  sourceFormat   String?  // "csv", "xlsx", "url", "photo"
+  sourceFileName String?
+  sourceFileUrl  String?
+  
+  // Resultado
+  status         ImportStatus @default(PENDING)
+  totalRecords   Int      @default(0)
+  successCount   Int      @default(0)
+  failureCount   Int      @default(0)
+  duplicateCount Int      @default(0)
+  
+  // Mapping detectado por LLM
+  fieldMapping   Json?
+  
+  // Erros e logs
+  errors         Json     @default("[]")
+  logs           String?  @db.Text
+  
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  properties     Property[]
+  
+  @@index([organizationId])
+  @@map("import_jobs")
+}
+
+enum ImportType {
+  PROPERTIES
+  LEADS
+  BOTH
+}
+
+enum ImportStatus {
+  PENDING
+  ANALYZING        // LLM mapeando colunas
+  PROCESSING       // criando registros
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// ============================================================================
+// LGPD: AUDITORIA E CONSENTIMENTO
+// ============================================================================
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  userId         String?
+  
+  action         String   // "lead.created", "property.deleted", "data.exported"
+  entityType     String   // "lead", "property", "user"
+  entityId       String?
+  
+  metadata       Json?    // detalhes da ação
+  ipAddress      String?
+  userAgent      String?
+  
+  createdAt      DateTime @default(now())
+  
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  user           User?         @relation(fields: [userId], references: [id])
+  
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+// Solicitações de titular de dados (LGPD art. 18)
+model DataRequest {
+  id             String   @id @default(cuid())
+  requesterPhone String?
+  requesterEmail String?
+  requesterName  String?
+  
+  type           DataRequestType
+  status         DataRequestStatus @default(RECEIVED)
+  
+  notes          String?  @db.Text
+  responseUrl    String?  // se exportação, URL temporária
+  
+  receivedAt     DateTime @default(now())
+  completedAt    DateTime?
+  
+  @@map("data_requests")
+}
+
+enum DataRequestType {
+  ACCESS         // ver meus dados
+  EXPORT         // exportar
+  CORRECTION     // corrigir
+  DELETION       // deletar
+  PORTABILITY    // levar pra outro lugar
+  REVOCATION     // revogar consentimento
+}
+
+enum DataRequestStatus {
+  RECEIVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
