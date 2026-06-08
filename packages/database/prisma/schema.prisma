@@ -14,9 +14,12 @@ generator client {
 }
 
 datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
-  extensions = [pgvector(map: "vector", schema: "public"), pg_trgm, unaccent]
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Extensões gerenciadas pelo Prisma. Inclui pgcrypto e uuid-ossp porque o
+  // init-extensions.sql do ambiente dev já as cria; declará-las aqui mantém as
+  // migrations livres de drift entre dev, CI e produção.
+  extensions = [pgvector(map: "vector", schema: "public"), pg_trgm, unaccent, pgcrypto, uuidOssp(map: "uuid-ossp")]
 }
 
 // ============================================================================
