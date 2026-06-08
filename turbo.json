@@ -14,14 +14,21 @@
     "lint": {
       "dependsOn": ["^lint"]
     },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "test": {
-      "dependsOn": ["^test"],
+      "dependsOn": ["^build"],
+      "env": ["DATABASE_URL", "REDIS_URL", "NODE_ENV"],
       "outputs": ["coverage/**"]
     },
     "db:generate": {
       "cache": false
     },
     "db:migrate": {
+      "cache": false
+    },
+    "db:migrate:deploy": {
       "cache": false
     },
     "db:studio": {
