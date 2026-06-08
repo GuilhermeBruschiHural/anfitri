@@ -36,6 +36,14 @@ export default tseslint.config(
     },
   },
   {
+    // NestJS injeta dependências por tipo no construtor; com emitDecoratorMetadata
+    // esses tipos precisam ser imports de valor. A regra de type-imports conflita.
+    files: ['apps/api/**/*.ts'],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'off',
+    },
+  },
+  {
     // Testes, seeds e configs podem usar console e padrões mais soltos.
     files: ['**/*.test.ts', '**/*.spec.ts', '**/seed.ts', '**/*.config.{ts,mjs,js}'],
     rules: {

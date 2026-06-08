@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+/**
+ * Schema de variáveis de ambiente da API. Validado no boot — se algo
+ * obrigatório faltar ou estiver malformado, o processo falha cedo com mensagem
+ * clara em vez de quebrar em runtime.
+ */
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+
+  APP_URL: z.string().url().default('http://localhost:3000'),
+  API_URL: z.string().url().default('http://localhost:3001'),
+  API_PORT: z.coerce.number().int().positive().default(3001),
+
+  DATABASE_URL: z.string().url({ message: 'DATABASE_URL deve ser uma URL de conexão válida' }),
+  REDIS_URL: z.string().url().default('redis://localhost:6379'),
+
+  // Secrets de auth/criptografia: obrigatórios fora de development.
+  BETTER_AUTH_SECRET: z.string().min(16).optional(),
+  ENCRYPTION_KEY: z.string().min(16).optional(),
+
+  // Integrações externas: opcionais nesta fase (preenchidas pelo humano depois).
+  ANTHROPIC_API_KEY: z.string().optional(),
+  META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
+});
+
+export type AppConfig = z.infer<typeof envSchema>;
+
+/**
+ * Carrega e valida `process.env`. Lança erro formatado em caso de configuração
+ * inválida. Em produção, exige os secrets de auth/criptografia.
+ */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = envSchema.safeParse(source);
+
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Configuração de ambiente inválida:\n${issues}`);
+  }
+
+  const config = parsed.data;
+
+  if (config.NODE_ENV === 'production') {
+    const missing: string[] = [];
+    if (!config.BETTER_AUTH_SECRET) missing.push('BETTER_AUTH_SECRET');
+    if (!config.ENCRYPTION_KEY) missing.push('ENCRYPTION_KEY');
+    if (missing.length > 0) {
+      throw new Error(`Secrets obrigatórios em produção ausentes: ${missing.join(', ')}`);
+    }
+  }
+
+  return config;
+}

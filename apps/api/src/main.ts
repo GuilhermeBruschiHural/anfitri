@@ -1,0 +1,33 @@
+import 'reflect-metadata';
+import helmet from '@fastify/helmet';
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AppModule } from './app.module';
+import { ConfigService } from './config/config.service';
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter({ trustProxy: true }),
+  );
+
+  const config = app.get(ConfigService);
+
+  // Headers de segurança (CLAUDE.md §4.8).
+  await app.register(helmet);
+
+  // CORS restritivo: allowlist de origins, nunca "*".
+  app.enableCors({
+    origin: [config.env.APP_URL],
+    credentials: true,
+  });
+
+  app.enableShutdownHooks();
+
+  const logger = new Logger('Bootstrap');
+  await app.listen({ port: config.env.API_PORT, host: '0.0.0.0' });
+  logger.log(`API ouvindo em http://0.0.0.0:${config.env.API_PORT} (${config.env.NODE_ENV})`);
+}
+
+void bootstrap();
