@@ -22,6 +22,9 @@ A coluna `embedding` é `Unsupported("vector(1024)")` no Prisma — não há API
 ### BT-006 — Cobertura de testes ainda não instrumentada (média)
 Meta do escopo: 60% global, 80% em billing/IA/auth/multi-tenancy. Configurar `vitest --coverage` (v8) por pacote e agregar no Turbo (`outputs: coverage/**`) quando houver volume de código que justifique.
 
+### BT-007 — postcss <8.5.10 (moderada, transitiva via Next) (baixa)
+`pnpm audit` aponta GHSA-qx2v-qp2m-jg93 (XSS no CSS stringify) em `postcss@8.4.31`, puxado por `next@15.5.19` (build-time). Não bloqueia o CI (`--audit-level=high`). Resolver quando o Next atualizar o postcss embutido ou via `pnpm.overrides` (`postcss: ">=8.5.10"`) — validando que não quebra o build do Next antes de fixar.
+
 ## Resolvido
 
 (vazio)
