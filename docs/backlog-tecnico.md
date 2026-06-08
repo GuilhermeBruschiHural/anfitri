@@ -1,0 +1,27 @@
+# Backlog técnico
+
+Débito técnico identificado, mas não corrigido imediatamente. Cada item tem severidade (alta/média/baixa) e contexto.
+
+## Aberto
+
+### BT-001 — Migrar config do Prisma para `prisma.config.ts` (baixa)
+O Prisma 6.19 emite warning: `package.json#prisma` (usado para apontar o `seed`) está deprecado e será removido no Prisma 7. Migrar para `prisma.config.ts` antes de subir para a major 7.
+
+### BT-002 — Verificar `--frozen-lockfile` no CI com pnpm 9.15.0 (média)
+O `pnpm-lock.yaml` foi gerado localmente com pnpm 11.5.2; o CI e o campo `packageManager` usam 9.15.0. Ambos usam lockfile v9, mas convém rodar o CI (ou `corepack` com 9.15.0 local) para confirmar que o `pnpm install --frozen-lockfile` não acusa divergência.
+
+### BT-003 — Lint do `apps/web` fora do `eslint .` da raiz (baixa)
+A config flat da raiz ignora `apps/web/**` (o Next traz o próprio `next lint`). Ao criar o app web, garantir que o lint dele rode no CI (script próprio ou inclusão na config raiz).
+
+### BT-004 — Extensões `pgcrypto`/`uuid-ossp` gerenciadas porém não usadas (baixa)
+O schema declara as 5 extensões que o `init-extensions.sql` cria (para evitar drift). `pgcrypto` e `uuid-ossp` ainda não são usadas pelo modelo (IDs são `cuid()`, criptografia é app-level AES-256-GCM). Reavaliar se mantém ou remove (removendo também do init-extensions.sql + recriando volume).
+
+### BT-005 — Busca semântica com `vector(1024)` exige SQL raw (média)
+A coluna `embedding` é `Unsupported("vector(1024)")` no Prisma — não há API tipada. A tool `search_properties` (Semana 4) precisará de `$queryRaw` parametrizado para similaridade (`<=>`), além de criar índice ivfflat/hnsw em migration dedicada.
+
+### BT-006 — Cobertura de testes ainda não instrumentada (média)
+Meta do escopo: 60% global, 80% em billing/IA/auth/multi-tenancy. Configurar `vitest --coverage` (v8) por pacote e agregar no Turbo (`outputs: coverage/**`) quando houver volume de código que justifique.
+
+## Resolvido
+
+(vazio)
