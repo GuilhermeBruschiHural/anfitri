@@ -38,7 +38,7 @@ describe('loadEnv', () => {
     const env = loadEnv({
       ...base,
       NODE_ENV: 'production',
-      BETTER_AUTH_SECRET: 'um-secret-bem-grande-aqui',
+      BETTER_AUTH_SECRET: 'um-secret-de-pelo-menos-32-caracteres-aqui',
       ENCRYPTION_KEY: 'uma-chave-de-32-bytes-aqui-ok123',
     } as NodeJS.ProcessEnv);
     expect(env.NODE_ENV).toBe('production');

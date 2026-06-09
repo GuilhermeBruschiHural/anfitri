@@ -15,9 +15,13 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().url({ message: 'DATABASE_URL deve ser uma URL de conexão válida' }),
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
 
-  // Secrets de auth/criptografia: obrigatórios fora de development.
-  BETTER_AUTH_SECRET: z.string().min(16).optional(),
+  // Secrets de auth/criptografia. BetterAuth exige secret de no mínimo 32 chars.
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
   ENCRYPTION_KEY: z.string().min(16).optional(),
+
+  // Google OAuth (login social). Provider só é ativado se ambos presentes.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 
   // Integrações externas: opcionais nesta fase (preenchidas pelo humano depois).
   ANTHROPIC_API_KEY: z.string().optional(),

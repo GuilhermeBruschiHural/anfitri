@@ -93,34 +93,33 @@ enum OrgStatus {
 // USUÁRIOS (login, dono da imobiliária e admins)
 // ============================================================================
 
+// Campos core (id, name, email, emailVerified, image, createdAt, updatedAt) seguem
+// o schema esperado pelo BetterAuth. Os demais são extensões da aplicação
+// (multi-tenant, RBAC). Senha e OAuth ficam na tabela Account (não aqui).
 model User {
   id             String   @id @default(cuid())
+  name           String
   email          String   @unique
   emailVerified  Boolean  @default(false)
-  name           String
-  avatarUrl      String?
+  image          String?
+
+  // Extensões da aplicação
   phone          String?
-  
-  // Auth (BetterAuth integration)
-  passwordHash   String?
-  googleId       String?  @unique
-  
-  // Role e org
-  organizationId String
+  companyName    String?  // informado no signup; usado para nomear a organização
+  organizationId String?  // setado no signup (hook do BetterAuth cria a org)
   role           UserRole @default(BROKER)
-  
-  // Sessões
   lastLoginAt    DateTime?
-  
+
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   deletedAt      DateTime?
-  
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   broker         Broker?
   sessions       Session[]
+  accounts       Account[]
   auditLogs      AuditLog[]
-  
+
   @@index([organizationId])
   @@index([email])
   @@map("users")
@@ -140,12 +139,49 @@ model Session {
   userAgent    String?
   ipAddress    String?
   createdAt    DateTime @default(now())
-  
+  updatedAt    DateTime @updatedAt
+
   user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@index([userId])
   @@index([token])
   @@map("sessions")
+}
+
+// Credenciais (senha) e contas OAuth, gerenciadas pelo BetterAuth.
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+// Tokens de verificação (e-mail, reset de senha), gerenciados pelo BetterAuth.
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
 }
 
 // ============================================================================

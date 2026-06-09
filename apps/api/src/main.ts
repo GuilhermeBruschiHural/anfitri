@@ -4,6 +4,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module';
+import { registerAuthHandler } from './auth/mount';
 import { ConfigService } from './config/config.service';
 
 async function bootstrap(): Promise<void> {
@@ -17,11 +18,15 @@ async function bootstrap(): Promise<void> {
   // Headers de segurança (CLAUDE.md §4.8).
   await app.register(helmet);
 
-  // CORS restritivo: allowlist de origins, nunca "*".
+  // CORS restritivo: allowlist de origins, nunca "*". `credentials` é obrigatório
+  // para os cookies de sessão do BetterAuth (cross-origin web -> api).
   app.enableCors({
     origin: [config.env.APP_URL],
     credentials: true,
   });
+
+  // Monta o handler do BetterAuth em /api/auth/* (ver ADR-0001).
+  registerAuthHandler(app, config.env.API_URL);
 
   app.enableShutdownHooks();
 
