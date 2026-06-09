@@ -1,29 +1,66 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { signIn, signUp } from '../lib/auth-client';
 
 type Mode = 'login' | 'signup';
 
 const inputClass =
-  'w-full rounded-lg border border-slate-200 bg-white/80 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20';
+  'w-full rounded-lg border border-slate-200 bg-white/80 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60';
 
 const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
 
-export function AuthForm({ mode }: { mode: Mode }) {
-  const [notice, setNotice] = useState<string | null>(null);
+const REDIRECT_TO = '/app';
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+export function AuthForm({ mode }: { mode: Mode }) {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Autenticação real (BetterAuth) chega na próxima etapa — ver docs/STATUS.md.
-    setNotice('Autenticação em construção — o backend de login chega na próxima etapa. 🚧');
+    setError(null);
+    setLoading(true);
+    try {
+      const result =
+        mode === 'login'
+          ? await signIn.email({ email, password })
+          : await signUp.email({ email, password, name, companyName });
+
+      if (result.error) {
+        setError(result.error.message ?? 'Não foi possível continuar. Tente novamente.');
+        return;
+      }
+      router.push(REDIRECT_TO);
+      router.refresh();
+    } catch {
+      setError('Falha de conexão com o servidor. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError(null);
+    try {
+      await signIn.social({ provider: 'google', callbackURL: REDIRECT_TO });
+    } catch {
+      setError('Login com Google indisponível no momento.');
+    }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <button
         type="button"
-        onClick={() => setNotice('Login com Google em construção — chega na próxima etapa. 🚧')}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:border-brand/40 hover:bg-slate-50"
+        onClick={handleGoogle}
+        disabled={loading}
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:border-brand/40 hover:bg-slate-50 disabled:opacity-60"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
           <path
@@ -58,13 +95,30 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <label className={labelClass} htmlFor="name">
               Seu nome
             </label>
-            <input id="name" name="name" type="text" autoComplete="name" className={inputClass} placeholder="Ex.: Lucas Cardoso" />
+            <input
+              id="name"
+              type="text"
+              autoComplete="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={inputClass}
+              placeholder="Ex.: Lucas Cardoso"
+            />
           </div>
           <div>
-            <label className={labelClass} htmlFor="org">
+            <label className={labelClass} htmlFor="company">
               Imobiliária
             </label>
-            <input id="org" name="org" type="text" autoComplete="organization" className={inputClass} placeholder="Nome da sua imobiliária" />
+            <input
+              id="company"
+              type="text"
+              autoComplete="organization"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              className={inputClass}
+              placeholder="Nome da sua imobiliária"
+            />
           </div>
         </>
       )}
@@ -73,48 +127,50 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <label className={labelClass} htmlFor="email">
           E-mail
         </label>
-        <input id="email" name="email" type="email" autoComplete="email" className={inputClass} placeholder="voce@imobiliaria.com.br" />
+        <input
+          id="email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={inputClass}
+          placeholder="voce@imobiliaria.com.br"
+        />
       </div>
 
       <div>
-        <div className="flex items-center justify-between">
-          <label className={labelClass} htmlFor="password">
-            Senha
-          </label>
-          {mode === 'login' && (
-            <button
-              type="button"
-              onClick={() => setNotice('Recuperação de senha em construção. 🚧')}
-              className="mb-1.5 text-xs font-medium text-brand hover:underline"
-            >
-              Esqueci minha senha
-            </button>
-          )}
-        </div>
+        <label className={labelClass} htmlFor="password">
+          Senha
+        </label>
         <input
           id="password"
-          name="password"
           type="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          required
+          minLength={8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           className={inputClass}
           placeholder="••••••••"
         />
       </div>
 
-      {notice && (
+      {error && (
         <p
-          role="status"
-          className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800"
         >
-          {notice}
+          {error}
         </p>
       )}
 
       <button
         type="submit"
-        className="btn-glow w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground"
+        disabled={loading}
+        className="btn-glow w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground disabled:opacity-60"
       >
-        {mode === 'login' ? 'Entrar' : 'Criar conta'}
+        {loading ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
       </button>
     </form>
   );

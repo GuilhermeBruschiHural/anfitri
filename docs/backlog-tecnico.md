@@ -28,6 +28,12 @@ Meta do escopo: 60% global, 80% em billing/IA/auth/multi-tenancy. Configurar `vi
 ### BT-008 — Reconciliar schema Prisma com o modelo do functions.md (alta)
 O `docs/functions.md` (spec do produto) traz um modelo de Imóvel **muito mais rico** que o `schema.prisma` atual: proprietário com múltiplos contatos + mídia de origem, IPTU/ITR, seguros (fiança/incêndio), padrão/situação, exclusividade/autorização, FGTS/financiamento, zoneamento, metragens (total/útil/comum/privativa), infraestrutura[], serviços[], lazer[], social, íntima, armários[], piso[], comissões[] (rateio multi-corretor), publicação multi-portais (+28), filial/multi-equipe, e fluxo de **aprovação por analista**. O pipeline também usa 5 estágios nomeados (Aguardando→Em Atendimento→Visita→Proposta→Fechado + Arquivado). Planejar migração incremental do schema (provavelmente normalizar características em tabelas de atributos + enums novos), alinhando ao escopo e aos docs de CRM que o humano vai fornecer. **Não** mexer no schema antes de receber esses docs e validar o modelo.
 
+### BT-009 — Cookies de sessão cross-subdomain em produção (média)
+Em dev (web :3000 / api :3001, host `localhost`) o cookie de sessão é compartilhado entre as portas, então funciona. Em produção (ex.: `app.imobia.com.br` / `api.imobia.com.br`) o cookie host-only da API não chega ao app. Configurar `advanced.crossSubDomainCookies` (domain `.imobia.com.br`) no BetterAuth quando definir os domínios de prod, e revisar `SameSite`/`Secure`.
+
+### BT-010 — Onboarding e organizationId NOT NULL (média)
+`organizationId` em `users` ficou nullable para acomodar o fluxo do BetterAuth (o hook seta no signup). Avaliar reforçar a integridade (NOT NULL + invariante de app) e criar um fluxo de onboarding pós-signup para nomear/editar a imobiliária (hoje o nome vem do campo "Imobiliária" do signup ou cai em "Minha Imobiliária"). RBAC nas rotas do painel também pendente.
+
 ## Resolvido
 
 (vazio)

@@ -7,14 +7,17 @@
 - [feat/web] **Shells de `/login` e `/signup`** na nova identidade (UI apenas; backend de auth na Semana 2).
 - [chore] Marca unificada para **ImobIA** em toda a prosa/docs (pacotes seguem `imobia`/`@imobia`).
 - [docs] `functions.md` (spec do produto) incorporado ao repo; decisão de identidade movida para `docs/validated/`.
+- [feat/auth] **Autenticação real (BetterAuth) na API** (ADR-0001): e-mail/senha + Google opcional, adapter Prisma, ponte Fastify em `/api/auth/*`, `SessionGuard` + `GET /api/me`. Signup cria a Organização (TRIAL) e marca OWNER. Schema reconciliado (Account/Verification; organizationId nullable).
+- [feat/auth] **Front ligado ao auth**: client BetterAuth, `/login` e `/signup` funcionais, painel `/app` protegido (validação server-side via `/api/me` + middleware) com shell (sidebar, topbar, logout).
+- [test] e2e verificado: signup → cookie → `/app` (200, com nome do usuário) e `/app` sem sessão → 307 `/login`.
 
 ### Próximo
 - Reconciliar schema Prisma com o modelo rico do `functions.md` (Módulo 1) — ver BT-008; aguardando os docs de CRM do humano.
-- Semana 2: backend de auth (BetterAuth) ligando os shells de login/signup; multi-tenant.
+- Onboarding pós-signup (nomear/editar a imobiliária) e RBAC nas rotas do painel.
 
 ### Métricas
-- Testes: 34 (sem alteração — UI nova é shell). Build/typecheck/lint verdes. Web First Load ~107KB (< 200KB).
-- Pendências de validação: 1 (textos legais). Identidade visual: **direção aprovada** (iterações bem-vindas).
+- Testes: **41** (16 api + 21 shared + 4 db). Build/typecheck/lint verdes. Web First Load ~117KB nas telas de auth (< 200KB).
+- Pendências de validação: 1 (textos legais). Identidade visual: **direção aprovada**.
 
 ---
 
