@@ -1,20 +1,25 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Inter } from 'next/font/google';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  title: 'Imobia — CRM imobiliário com IA',
+  title: 'ImobIA — CRM imobiliário com Inteligência Artificial',
   description:
-    'Atendimento e CRM imobiliário com IA conversacional ponta a ponta. Sua imobiliária trabalhando 24/7.',
+    'O CRM imobiliário com IA que atende, qualifica e agenda 24/7. Da captação ao fechamento, sua imobiliária trabalhando com a inteligência de um SDR incansável.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
-      <body className="min-h-screen bg-white font-sans text-gray-900 antialiased">{children}</body>
+    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+      <body className="min-h-screen bg-white font-sans text-slate-900 antialiased">{children}</body>
     </html>
   );
 }

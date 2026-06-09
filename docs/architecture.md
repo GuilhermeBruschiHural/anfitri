@@ -1,8 +1,8 @@
-# Arquitetura técnica Imobia
+# Arquitetura técnica ImobIA
 
 ## Visão geral
 
-Imobia é uma plataforma SaaS multi-tenant que combina CRM imobiliário com agente de IA conversacional. Toda imobiliária (organização) é isolada logicamente; dados nunca cruzam fronteira de organização.
+ImobIA é uma plataforma SaaS multi-tenant que combina CRM imobiliário com agente de IA conversacional. Toda imobiliária (organização) é isolada logicamente; dados nunca cruzam fronteira de organização.
 
 ## Princípios
 

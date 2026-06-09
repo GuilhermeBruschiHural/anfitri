@@ -15,7 +15,7 @@
 
 Não são decisões, mas dependências externas que só você pode providenciar:
 
-- [ ] Abrir CNPJ Imobia e iniciar verificação no Meta Business Manager (prazo 5-15 dias úteis).
+- [ ] Abrir CNPJ ImobIA e iniciar verificação no Meta Business Manager (prazo 5-15 dias úteis).
 - [ ] Registrar domínio `imobia.com.br`.
 - [ ] Criar contas e me entregar as chaves no `.env` quando formos integrar: Anthropic, OpenAI, ElevenLabs, Voyage, Meta, Google, Cloudflare R2, Stripe, Asaas, Resend. (Eu aviso a cada integração quais variáveis preciso.)
 

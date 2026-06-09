@@ -3,7 +3,7 @@
 ## 2026-06-08
 
 ### Concluído
-- [chore] **Rename Anfitri → Imobia** em todo o projeto: pacotes `@imobia/*`, raiz `imobia`, pasta do repo `imobia/`, infra dev (containers/banco/usuário `imobia`), CI, `.env(.example)`, docs e marca. Banco recriado e migrado; build/typecheck/test/lint verdes. Casing: "Imobia" (texto) / `imobia` (escopo/IDs).
+- [chore] **Rename Anfitri → ImobIA** em todo o projeto: pacotes `@imobia/*`, raiz `imobia`, pasta do repo `imobia/`, infra dev (containers/banco/usuário `imobia`), CI, `.env(.example)`, docs e marca. Banco recriado e migrado; build/typecheck/test/lint verdes. Casing: "ImobIA" (texto) / `imobia` (escopo/IDs).
 - [chore] Fundação do monorepo: `tsconfig.base.json`, ESLint flat, Prettier, `.npmrc`, task `typecheck` no Turbo, lint na raiz via `eslint .`.
 - [feat/db] Pacote `@imobia/database`: singleton do PrismaClient, barrel de tipos/enums, seed idempotente, scripts de migration/studio/seed/reset.
 - [feat/db] Migration `init` aplicada (baseline não-destrutivo): 16 tabelas + join `_PropertyBroker` + 5 extensões. `migrate status` = up to date.

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '../_components/legal-page';
 
-export const metadata: Metadata = { title: 'LGPD — Direitos do titular — Imobia' };
+export const metadata: Metadata = { title: 'LGPD — Direitos do titular — ImobIA' };
 
 export default function LgpdPage() {
   return (

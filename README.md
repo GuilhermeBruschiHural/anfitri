@@ -1,10 +1,10 @@
-# Imobia
+# ImobIA
 
 Plataforma de atendimento e CRM imobiliário com IA conversacional ponta a ponta.
 
 ## Visão geral
 
-Imobia automatiza o fluxo completo de pré-venda de uma imobiliária: lead entra → IA conversa, qualifica, envia mídias, negocia → agenda visita no calendário do corretor → corretor só aparece pra visita e fechamento.
+ImobIA automatiza o fluxo completo de pré-venda de uma imobiliária: lead entra → IA conversa, qualifica, envia mídias, negocia → agenda visita no calendário do corretor → corretor só aparece pra visita e fechamento.
 
 ## Arquitetura
 

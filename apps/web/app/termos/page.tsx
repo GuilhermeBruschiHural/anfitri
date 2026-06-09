@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '../_components/legal-page';
 
-export const metadata: Metadata = { title: 'Termos de uso — Imobia' };
+export const metadata: Metadata = { title: 'Termos de uso — ImobIA' };
 
 export default function TermosPage() {
   return (
     <LegalPage title="Termos de uso">
       <p>
-        Os termos de uso da plataforma Imobia estão em elaboração. Eles cobrirão, entre outros
+        Os termos de uso da plataforma ImobIA estão em elaboração. Eles cobrirão, entre outros
         pontos: objeto do serviço, planos e cobrança, responsabilidades das partes, política de
         cancelamento e direito de arrependimento (CDC), e limitações de uso.
       </p>

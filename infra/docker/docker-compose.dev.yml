@@ -1,4 +1,4 @@
-# Imobia - Ambiente de desenvolvimento local
+# ImobIA - Ambiente de desenvolvimento local
 # Sobe Postgres 16 com pgvector e Redis
 
 services:

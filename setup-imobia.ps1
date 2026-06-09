@@ -1,23 +1,23 @@
-# Imobia - Setup de estrutura de pastas e organização de arquivos
-# Roda na raiz da pasta Imobia (onde estão os arquivos soltos)
+# ImobIA - Setup de estrutura de pastas e organização de arquivos
+# Roda na raiz da pasta ImobIA (onde estão os arquivos soltos)
 # 
 # COMO USAR:
 # 1. Abra PowerShell
-# 2. Navegue até a pasta Imobia: cd C:\Users\SEU_USER\Desktop\Imobia
+# 2. Navegue até a pasta ImobIA: cd C:\Users\SEU_USER\Desktop\ImobIA
 # 3. Execute: .\setup-imobia.ps1
 # 
 # Se der erro de execução, rode primeiro:
 # Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
 Write-Host "==================================" -ForegroundColor Cyan
-Write-Host "  Imobia - Setup de Estrutura" -ForegroundColor Cyan
+Write-Host "  ImobIA - Setup de Estrutura" -ForegroundColor Cyan
 Write-Host "==================================" -ForegroundColor Cyan
 Write-Host ""
 
 # Verifica se está na pasta certa
 if (-not (Test-Path "CLAUDE.md")) {
     Write-Host "ERRO: CLAUDE.md não encontrado nesta pasta." -ForegroundColor Red
-    Write-Host "Rode este script de dentro da pasta Imobia." -ForegroundColor Red
+    Write-Host "Rode este script de dentro da pasta ImobIA." -ForegroundColor Red
     exit 1
 }
 

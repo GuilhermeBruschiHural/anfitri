@@ -31,7 +31,7 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 - [ ] Deploy preview na Vercel
 
 ### Sexta — paralelo administrativo
-- [ ] Abrir CNPJ Imobia (consultar contador)
+- [ ] Abrir CNPJ ImobIA (consultar contador)
 - [ ] Criar conta Meta Business Manager
 - [ ] Iniciar verificação do CNPJ na Meta (5-15 dias úteis)
 - [ ] Criar contas: Anthropic, OpenAI, ElevenLabs, Voyage, Railway, Cloudflare, Stripe, Asaas, Resend
@@ -114,7 +114,7 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 ## Critério de "pronto" pra semana 4
 
 Ao final da semana 4, você deve conseguir:
-1. Criar uma conta Imobia (signup)
+1. Criar uma conta ImobIA (signup)
 2. Cadastrar 5 imóveis manualmente
 3. Receber mensagem de um número de WhatsApp no seu número de teste
 4. Ver a IA responder, buscar imóveis, mandar fotos

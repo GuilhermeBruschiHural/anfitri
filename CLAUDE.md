@@ -1,4 +1,4 @@
-# CLAUDE.md — Instruções operacionais do projeto Imobia
+# CLAUDE.md — Instruções operacionais do projeto ImobIA
 
 > Este documento é a fonte única da verdade sobre \\\*\\\*como você (Claude) deve trabalhar neste projeto\\\*\\\*. Leia-o por completo no início de cada sessão. Quando houver conflito entre estas instruções e qualquer outra orientação ambígua, \\\*\\\*estas instruções prevalecem\\\*\\\*.
 
@@ -6,7 +6,7 @@
 
 ## 0\. Identidade e contexto
 
-**Projeto:** Imobia — plataforma SaaS B2B de CRM imobiliário com IA conversacional ponta a ponta.
+**Projeto:** ImobIA — plataforma SaaS B2B de CRM imobiliário com IA conversacional ponta a ponta.
 
 **Status:** desenvolvimento ativo, fase de MVP v1.
 

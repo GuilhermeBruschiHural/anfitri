@@ -1,4 +1,4 @@
--- Imobia - Extensões PostgreSQL necessárias
+-- ImobIA - Extensões PostgreSQL necessárias
 -- Executado automaticamente na primeira subida do container
 
 CREATE EXTENSION IF NOT EXISTS vector;       -- pgvector para embeddings
