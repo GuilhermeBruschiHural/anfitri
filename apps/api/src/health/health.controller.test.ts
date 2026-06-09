@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock do banco antes de importar o serviço (hoisted para rodar antes dos imports).
 const { queryRawMock } = vi.hoisted(() => ({ queryRawMock: vi.fn() }));
-vi.mock('@anfitri/database', () => ({ prisma: { $queryRaw: queryRawMock } }));
+vi.mock('@imobia/database', () => ({ prisma: { $queryRaw: queryRawMock } }));
 
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';

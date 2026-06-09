@@ -4,12 +4,12 @@ export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <span className="text-xl font-semibold tracking-tight text-brand">Anfitri</span>
+        <span className="text-xl font-semibold tracking-tight text-brand">Imobia</span>
         <nav className="flex gap-6 text-sm text-gray-600">
           <Link href="/lgpd" className="hover:text-brand">
             LGPD
           </Link>
-          <a href="mailto:contato@anfitri.com.br" className="hover:text-brand">
+          <a href="mailto:contato@imobia.com.br" className="hover:text-brand">
             Contato
           </a>
         </nav>
@@ -28,7 +28,7 @@ export default function HomePage() {
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a
-            href="mailto:contato@anfitri.com.br?subject=Quero%20conhecer%20a%20Anfitri"
+            href="mailto:contato@imobia.com.br?subject=Quero%20conhecer%20a%20Imobia"
             className="rounded-md bg-brand px-5 py-3 text-sm font-medium text-brand-foreground transition hover:bg-brand-dark"
           >
             Falar com a gente
@@ -44,7 +44,7 @@ export default function HomePage() {
 
       <footer className="mx-auto w-full max-w-5xl px-6 py-10 text-sm text-gray-500">
         <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 pt-6 sm:flex-row">
-          <span>© {new Date().getFullYear()} Anfitri</span>
+          <span>© {new Date().getFullYear()} Imobia</span>
           <nav className="flex gap-6">
             <Link href="/termos" className="hover:text-brand">
               Termos de uso

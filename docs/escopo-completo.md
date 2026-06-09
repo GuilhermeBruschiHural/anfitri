@@ -1,6 +1,6 @@
-# Anfitri — Escopo completo do projeto
+# Imobia — Escopo completo do projeto
 
-> Documento de referência única (single source of truth) do produto Anfitri.
+> Documento de referência única (single source of truth) do produto Imobia.
 > Versão 1.0 — escopo total do MVP v1 e roadmap subsequente.
 > Define o que o produto faz, como faz, e os limites do que está dentro e fora.
 
@@ -27,7 +27,7 @@
 
 ### 1.1 Visão de produto
 
-Anfitri é uma plataforma SaaS que substitui o trabalho repetitivo de pré-venda imobiliária por um agente de IA conversacional integrado a um CRM moderno. O corretor humano só entra em cena na visita ao imóvel e no fechamento contratual — todo o resto (primeiro contato, qualificação, envio de mídias, esclarecimento de dúvidas, agendamento) é executado pela IA.
+Imobia é uma plataforma SaaS que substitui o trabalho repetitivo de pré-venda imobiliária por um agente de IA conversacional integrado a um CRM moderno. O corretor humano só entra em cena na visita ao imóvel e no fechamento contratual — todo o resto (primeiro contato, qualificação, envio de mídias, esclarecimento de dúvidas, agendamento) é executado pela IA.
 
 ### 1.2 Promessa central
 
@@ -35,16 +35,16 @@ Anfitri é uma plataforma SaaS que substitui o trabalho repetitivo de pré-venda
 
 ### 1.3 Diferenciação competitiva
 
-Anfitri se diferencia dos CRMs imobiliários tradicionais (Jetimob, Imobzi, Vista, Kenlo, MIDAS, Tecimob) e das soluções pontuais de IA (ImoFlow, Odisseia/Penélope) em quatro eixos:
+Imobia se diferencia dos CRMs imobiliários tradicionais (Jetimob, Imobzi, Vista, Kenlo, MIDAS, Tecimob) e das soluções pontuais de IA (ImoFlow, Odisseia/Penélope) em quatro eixos:
 
 1. **Cobertura ponta a ponta nativa** — concorrentes oferecem CRM ou IA, raramente os dois integrados na mesma plataforma com a qualidade descrita aqui.
 2. **Onboarding em 5 minutos** — nenhum concorrente entrega setup sem fricção; é o gargalo que mais afasta clientes novos no mercado.
 3. **Multimodalidade real (texto, áudio, imagem)** — corretor brasileiro vive de áudio; concorrentes tratam áudio como cidadão de segunda classe.
-4. **UX moderna** — todos os concorrentes têm interfaces datadas. Anfitri compete em design com Linear, Notion, Stripe.
+4. **UX moderna** — todos os concorrentes têm interfaces datadas. Imobia compete em design com Linear, Notion, Stripe.
 
 ### 1.4 Princípios de produto
 
-- **Honestidade com o usuário final** — o lead que conversa com a IA deve poder descobrir que é uma IA se perguntar diretamente. Anfitri não engana, apenas atende excepcionalmente bem.
+- **Honestidade com o usuário final** — o lead que conversa com a IA deve poder descobrir que é uma IA se perguntar diretamente. Imobia não engana, apenas atende excepcionalmente bem.
 - **Corretor no centro** — toda decisão de produto é avaliada pela pergunta "isso devolve tempo ao corretor?". Se a resposta for não, é cortado.
 - **Previsibilidade financeira** — sem cobranças por sucesso ou variáveis. Preço fixo, cliente sabe exatamente o que pagará.
 - **Compliance desde o dia 1** — LGPD, CDC e regulamentação Meta não são afterthought.
@@ -84,7 +84,7 @@ Anfitri se diferencia dos CRMs imobiliários tradicionais (Jetimob, Imobzi, Vist
 **Persona 3 — Roberto, corretor autônomo**
 - 51 anos, trabalha sozinho, 80 imóveis na cartela
 - Quer: parecer maior do que é, atender 24/7 sem contratar ninguém
-- Não quer: contratar assistente humano (custa mais que Anfitri)
+- Não quer: contratar assistente humano (custa mais que Imobia)
 - Usa o sistema: 1-2h por dia distribuídas
 
 **Persona 4 — João, lead final (consumidor)**
@@ -176,9 +176,9 @@ SaaS B2B com cobrança recorrente mensal, sem fidelidade contratual. Cliente pod
 
 **Fluxo detalhado:**
 
-1. **Geração de QR Code** — comercial gera um QR Code único e exclusivo no painel interno Anfitri, vinculado ao cliente (com CNPJ pré-cadastrado) e validade de 24 horas.
+1. **Geração de QR Code** — comercial gera um QR Code único e exclusivo no painel interno Imobia, vinculado ao cliente (com CNPJ pré-cadastrado) e validade de 24 horas.
 
-2. **Escaneamento** — cliente escaneia QR Code com celular; abre o app web Anfitri em mobile, já identificado.
+2. **Escaneamento** — cliente escaneia QR Code com celular; abre o app web Imobia em mobile, já identificado.
 
 3. **Login com Google** (~30 segundos) — botão de login com Google captura: e-mail, nome, avatar e refresh token do Google Calendar.
 
@@ -195,7 +195,7 @@ SaaS B2B com cobrança recorrente mensal, sem fidelidade contratual. Cliente pod
 
 7. **Teste com número próprio** (~75 segundos) — cliente é instruído a mandar mensagem para seu próprio número WhatsApp recém-conectado. IA responde com saudação personalizada, sugerindo um imóvel da base recém-importada. Cliente valida que está funcionando.
 
-8. **Conclusão** — tela final confirma "Anfitri operando" e mostra próximos passos sugeridos (convidar corretores, configurar distribuição de leads, etc).
+8. **Conclusão** — tela final confirma "Imobia operando" e mostra próximos passos sugeridos (convidar corretores, configurar distribuição de leads, etc).
 
 **Regras de negócio:**
 - Total alvo: 5 minutos. Etapas 3 e 4 ocorrem em paralelo; etapa 5 só inicia quando ambas terminam.
@@ -228,7 +228,7 @@ SaaS B2B com cobrança recorrente mensal, sem fidelidade contratual. Cliente pod
 
 1. **Detecção de formato** — LLM identifica tipo de dado pelo cabeçalho/conteúdo.
 
-2. **Mapeamento de campos** — LLM analisa amostra de 10 linhas e propõe mapeamento "coluna_origem → campo_anfitri"; cliente revisa e aprova com 1 clique antes de processar lote completo.
+2. **Mapeamento de campos** — LLM analisa amostra de 10 linhas e propõe mapeamento "coluna_origem → campo_imobia"; cliente revisa e aprova com 1 clique antes de processar lote completo.
 
 3. **Normalização** — valores monetários (R$ 1.500.000,00 → 1500000 centavos), áreas (vírgula vs ponto), endereços (CEP padronizado).
 
@@ -243,7 +243,7 @@ SaaS B2B com cobrança recorrente mensal, sem fidelidade contratual. Cliente pod
 **Importação de leads:**
 - Mesmo pipeline, com campos diferentes
 - Histórico de conversas, se exportado, importado para análise da IA (mas não para reativação automática sem novo consentimento LGPD)
-- Estágio do funil mapeado para nomenclatura Anfitri
+- Estágio do funil mapeado para nomenclatura Imobia
 
 **Limites:**
 - Importação assíncrona em background; e-mail/WhatsApp notifica quando concluído
@@ -270,7 +270,7 @@ A IA é capaz de:
 
 #### 4.3.2 Fluxo de uma mensagem
 
-1. **Recebimento** — Meta Cloud API envia webhook ao Anfitri.
+1. **Recebimento** — Meta Cloud API envia webhook ao Imobia.
 2. **Validação** — assinatura HMAC verificada; idempotência checada (mensagem duplicada não processa duas vezes).
 3. **Identificação do lead** — match por número de telefone (E.164); se novo, cria lead automaticamente.
 4. **Persistência** — mensagem salva em banco.
@@ -388,7 +388,7 @@ Imobiliárias no plano Performance podem customizar livremente:
 - Ações: editar, duplicar, arquivar, compartilhar link público
 
 **Compartilhamento público:**
-- Cada imóvel pode ter uma URL pública (ex: anfitri.com.br/i/CODIGO) que o corretor compartilha com o lead
+- Cada imóvel pode ter uma URL pública (ex: imobia.com.br/i/CODIGO) que o corretor compartilha com o lead
 - Página mobile-first com fotos, características, mapa
 - Botão "conversar pelo WhatsApp" abre conversa no número da imobiliária e dispara contexto pré-carregado para a IA
 
@@ -627,7 +627,7 @@ Cobertura completa de tipos de mensagem no MVP:
 
 ### 5.1 v2 — Painel administrativo standalone
 
-Aplicação separada (subdomínio admin.anfitri.com.br) com foco em:
+Aplicação separada (subdomínio admin.imobia.com.br) com foco em:
 - Dashboards executivos completos (BI)
 - Modo "espião" — admin acompanha conversa ao vivo e pode injetar sugestões discretas
 - Gestão centralizada de múltiplas filiais
@@ -733,7 +733,7 @@ Status: aguardando viabilidade técnica e jurídica.
 ### 6.2 Estrutura do código
 
 ```
-anfitri/
+imobia/
 ├── apps/
 │   ├── web/                 # Next.js — painel
 │   └── api/                 # NestJS — backend
@@ -782,7 +782,7 @@ anfitri/
 - Conversas iniciadas pela empresa (template): R$ 0,16 - R$ 0,40 por janela de 24h
 
 **Aprovações necessárias:**
-- Verificação do CNPJ Anfitri (prazo: 5-15 dias)
+- Verificação do CNPJ Imobia (prazo: 5-15 dias)
 - Aprovação de templates de mensagem (prazo: 24-72h por template)
 
 **Templates iniciais a aprovar:**
@@ -835,19 +835,19 @@ anfitri/
 
 ### 8.1 LGPD — Lei Geral de Proteção de Dados
 
-**Anfitri atua como operador** dos dados pessoais que processam em nome das imobiliárias (controladoras).
+**Imobia atua como operador** dos dados pessoais que processam em nome das imobiliárias (controladoras).
 
 **Mecanismos implementados:**
 
 - **Consentimento explícito do lead** — primeira mensagem da IA inclui informação sobre tratamento de dados e link para política de privacidade
-- **Direito de acesso** — endpoint público (anfitri.com.br/lgpd) onde qualquer titular pode solicitar acesso aos seus dados
+- **Direito de acesso** — endpoint público (imobia.com.br/lgpd) onde qualquer titular pode solicitar acesso aos seus dados
 - **Direito de exclusão** — fluxo automatizado: titular pede exclusão → confirmação por canal verificável → dados deletados em até 15 dias úteis
 - **Direito de portabilidade** — exportação em CSV/JSON
 - **Direito de revogação** — opt-out via WhatsApp ("digite SAIR") encerra todo processamento
 - **Retenção configurável** — cada imobiliária define quanto tempo manter conversas (default: 365 dias após última interação)
 - **Pseudonimização em logs** — telefones mascarados em logs operacionais (+5511***9999)
 - **Audit log completo** — todas as operações que envolvem dados pessoais são registradas
-- **DPO indicado** — Anfitri tem encarregado interno; cada imobiliária pode indicar o seu
+- **DPO indicado** — Imobia tem encarregado interno; cada imobiliária pode indicar o seu
 
 **Contratos:**
 - DPA (Data Processing Agreement) assinado com cada imobiliária cliente
@@ -956,7 +956,7 @@ anfitri/
 
 ### 9.4 Status page pública
 
-- status.anfitri.com.br
+- status.imobia.com.br
 - Status em tempo real de cada componente (API, WhatsApp, IA, banco)
 - Histórico de incidentes
 - Notificação por e-mail para inscritos
@@ -1039,8 +1039,8 @@ O MVP v1 é considerado pronto para lançamento quando todos os critérios abaix
 - Cliente piloto está comprometido com co-criação e fornecerá feedback regular
 - Verificação Meta ocorrerá em até 15 dias úteis
 - Equipe técnica é sênior e usa IA como par de programação
-- Domínio anfitri.com.br está disponível ou será adquirido
-- CNPJ Anfitri será aberto e operacional antes do lançamento
+- Domínio imobia.com.br está disponível ou será adquirido
+- CNPJ Imobia será aberto e operacional antes do lançamento
 - Jurídico tem capacidade de revisar contratos e LGPD em tempo razoável
 
 ### 11.3 Riscos conhecidos
@@ -1100,7 +1100,7 @@ O MVP v1 é considerado pronto para lançamento quando todos os critérios abaix
 - **SLA (Service Level Agreement):** contrato de nível de serviço, geralmente envolvendo uptime.
 - **TTS (Text-to-Speech):** síntese de voz a partir de texto.
 - **Tool calling:** capacidade do LLM de chamar funções externas durante a conversa.
-- **Webhook:** mecanismo pelo qual sistemas externos notificam Anfitri de eventos (ex: nova mensagem WhatsApp).
+- **Webhook:** mecanismo pelo qual sistemas externos notificam Imobia de eventos (ex: nova mensagem WhatsApp).
 
 ---
 

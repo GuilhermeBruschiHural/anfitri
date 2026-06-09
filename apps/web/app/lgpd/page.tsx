@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '../_components/legal-page';
 
-export const metadata: Metadata = { title: 'LGPD — Direitos do titular — Anfitri' };
+export const metadata: Metadata = { title: 'LGPD — Direitos do titular — Imobia' };
 
 export default function LgpdPage() {
   return (
@@ -13,7 +13,7 @@ export default function LgpdPage() {
       </p>
       <p>
         Por ora, envie sua solicitação para{' '}
-        <a href="mailto:dpo@anfitri.com.br">dpo@anfitri.com.br</a> informando o tipo de pedido. O
+        <a href="mailto:dpo@imobia.com.br">dpo@imobia.com.br</a> informando o tipo de pedido. O
         prazo de resposta seguirá o previsto em lei.
       </p>
     </LegalPage>

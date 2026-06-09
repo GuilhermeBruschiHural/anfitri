@@ -5,14 +5,14 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 ## Semana 1: Fundação
 
 ### Segunda
-- [ ] Registrar domínio `anfitri.com.br` (Registro.br) e `.com` (Namecheap/Cloudflare)
-- [ ] Criar GitHub Organization `anfitri`
-- [ ] Criar repo `anfitri/anfitri` (privado)
+- [ ] Registrar domínio `imobia.com.br` (Registro.br) e `.com` (Namecheap/Cloudflare)
+- [ ] Criar GitHub Organization `imobia`
+- [ ] Criar repo `imobia/imobia` (privado)
 - [ ] Clonar localmente, fazer commit inicial com os arquivos deste setup
 
 ### Terça
 - [ ] Setup do monorepo: `pnpm install`, `turbo`, estrutura de pastas
-- [ ] Criar pacote `@anfitri/database` com Prisma + schema completo
+- [ ] Criar pacote `@imobia/database` com Prisma + schema completo
 - [ ] Subir Postgres local via Docker Compose
 - [ ] Rodar primeira migration: `pnpm db:migrate` (deve aplicar todas as tabelas)
 - [ ] Validar com `pnpm db:studio` que tabelas existem
@@ -31,7 +31,7 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 - [ ] Deploy preview na Vercel
 
 ### Sexta — paralelo administrativo
-- [ ] Abrir CNPJ Anfitri (consultar contador)
+- [ ] Abrir CNPJ Imobia (consultar contador)
 - [ ] Criar conta Meta Business Manager
 - [ ] Iniciar verificação do CNPJ na Meta (5-15 dias úteis)
 - [ ] Criar contas: Anthropic, OpenAI, ElevenLabs, Voyage, Railway, Cloudflare, Stripe, Asaas, Resend
@@ -57,7 +57,7 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 - [ ] Teste local: ngrok + número de teste da Meta
 
 ### Sexta: Sender Meta
-- [ ] Cliente Meta Cloud API em `@anfitri/whatsapp`
+- [ ] Cliente Meta Cloud API em `@imobia/whatsapp`
 - [ ] Envio de texto, imagem, áudio, documento
 - [ ] Rate limiting com BullMQ
 - [ ] Retry com backoff exponencial
@@ -88,7 +88,7 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 
 ## Semana 4: Agente IA v1 (texto)
 
-### Segunda: Pacote @anfitri/ai
+### Segunda: Pacote @imobia/ai
 - [ ] Setup do SDK Anthropic
 - [ ] System prompt v1 (versão simples, qualifica e responde dúvidas)
 - [ ] Helper de construção de contexto (lead + conversa + org settings)
@@ -114,7 +114,7 @@ Esse documento detalha o que fazer dia a dia até o final do mês 1.
 ## Critério de "pronto" pra semana 4
 
 Ao final da semana 4, você deve conseguir:
-1. Criar uma conta Anfitri (signup)
+1. Criar uma conta Imobia (signup)
 2. Cadastrar 5 imóveis manualmente
 3. Receber mensagem de um número de WhatsApp no seu número de teste
 4. Ver a IA responder, buscar imóveis, mandar fotos

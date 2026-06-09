@@ -21,8 +21,8 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       >
         <strong>Rascunho.</strong> Este documento está pendente de redação e revisão jurídica. O
         texto definitivo será publicado antes do lançamento. Dúvidas:{' '}
-        <a className="underline" href="mailto:juridico@anfitri.com.br">
-          juridico@anfitri.com.br
+        <a className="underline" href="mailto:juridico@imobia.com.br">
+          juridico@imobia.com.br
         </a>
         .
       </div>

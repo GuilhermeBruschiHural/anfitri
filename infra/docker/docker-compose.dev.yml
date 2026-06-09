@@ -1,34 +1,34 @@
-# Anfitri - Ambiente de desenvolvimento local
+# Imobia - Ambiente de desenvolvimento local
 # Sobe Postgres 16 com pgvector e Redis
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: anfitri-postgres
+    container_name: imobia-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: anfitri
-      POSTGRES_PASSWORD: anfitri_dev
-      POSTGRES_DB: anfitri
+      POSTGRES_USER: imobia
+      POSTGRES_PASSWORD: imobia_dev
+      POSTGRES_DB: imobia
     ports:
       - "5432:5432"
     volumes:
-      - anfitri-postgres-data:/var/lib/postgresql/data
+      - imobia-postgres-data:/var/lib/postgresql/data
       - ./init-extensions.sql:/docker-entrypoint-initdb.d/init-extensions.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U anfitri"]
+      test: ["CMD-SHELL", "pg_isready -U imobia"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: anfitri-redis
+    container_name: imobia-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
-      - anfitri-redis-data:/data
+      - imobia-redis-data:/data
     command: redis-server --appendonly yes
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -40,12 +40,12 @@ services:
   # Descomente quando quiser rodar local
   # langfuse:
   #   image: langfuse/langfuse:latest
-  #   container_name: anfitri-langfuse
+  #   container_name: imobia-langfuse
   #   restart: unless-stopped
   #   ports:
   #     - "3100:3000"
   #   environment:
-  #     DATABASE_URL: postgresql://anfitri:anfitri_dev@postgres:5432/langfuse
+  #     DATABASE_URL: postgresql://imobia:imobia_dev@postgres:5432/langfuse
   #     NEXTAUTH_SECRET: langfuse_dev_secret
   #     SALT: langfuse_dev_salt
   #     NEXTAUTH_URL: http://localhost:3100
@@ -53,5 +53,5 @@ services:
   #     - postgres
 
 volumes:
-  anfitri-postgres-data:
-  anfitri-redis-data:
+  imobia-postgres-data:
+  imobia-redis-data:

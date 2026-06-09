@@ -5,8 +5,8 @@
 Saímos do "marco zero" (só docs + schema) para um monorepo funcional, instalado, migrado e com todos os portões de qualidade verdes.
 
 - **Tooling do monorepo:** `tsconfig.base.json` (strict + flags de segurança de tipos), ESLint flat (`eslint.config.mjs`), Prettier, `.npmrc`, task `typecheck` no Turbo, lint na raiz via `eslint .`.
-- **`@anfitri/database`:** singleton do PrismaClient, barrel de tipos/enums, seed idempotente, scripts de migration. **Migration `init` criada e aplicada** (16 tabelas + join + 5 extensões).
-- **`@anfitri/shared`:** constantes de planos, utils de telefone (E.164 + máscara LGPD), utils monetários, validators Zod, tipos.
+- **`@imobia/database`:** singleton do PrismaClient, barrel de tipos/enums, seed idempotente, scripts de migration. **Migration `init` criada e aplicada** (16 tabelas + join + 5 extensões).
+- **`@imobia/shared`:** constantes de planos, utils de telefone (E.164 + máscara LGPD), utils monetários, validators Zod, tipos.
 - **`apps/api`:** NestJS 11 + Fastify, env validado com Zod, `/health` e `/health/ready` (com ping ao banco), helmet + CORS allowlist. **Verificado ao vivo.**
 - **`apps/web`:** Next.js 15 + Tailwind 4 + Inter, landing mínima + páginas legais placeholder. Build estático OK.
 
@@ -23,15 +23,15 @@ Commits na branch `feature/fundacao-monorepo` (4 commits acima do `chore: estrut
 ## Como retomar o ambiente
 
 ```bash
-cd anfitri
+cd imobia
 docker compose -f infra/docker/docker-compose.dev.yml up -d   # Postgres + Redis
 pnpm install
 # .env já existe localmente (gitignored); DATABASE_URL aponta pro Postgres do Docker
-pnpm --filter @anfitri/database db:migrate    # aplica migrations (idempotente)
-pnpm --filter @anfitri/database db:seed        # opcional: dados demo
+pnpm --filter @imobia/database db:migrate    # aplica migrations (idempotente)
+pnpm --filter @imobia/database db:seed        # opcional: dados demo
 pnpm build && pnpm test                        # sanity check
-pnpm --filter @anfitri/api dev                 # sobe a API em :3001 (carrega ../../.env)
-pnpm --filter @anfitri/web dev                 # sobe o web em :3000
+pnpm --filter @imobia/api dev                 # sobe a API em :3001 (carrega ../../.env)
+pnpm --filter @imobia/web dev                 # sobe o web em :3000
 ```
 
 ## Próximos passos imediatos (Semana 2 — Auth + WhatsApp)

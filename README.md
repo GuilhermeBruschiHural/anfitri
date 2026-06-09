@@ -1,17 +1,17 @@
-# Anfitri
+# Imobia
 
 Plataforma de atendimento e CRM imobiliário com IA conversacional ponta a ponta.
 
 ## Visão geral
 
-Anfitri automatiza o fluxo completo de pré-venda de uma imobiliária: lead entra → IA conversa, qualifica, envia mídias, negocia → agenda visita no calendário do corretor → corretor só aparece pra visita e fechamento.
+Imobia automatiza o fluxo completo de pré-venda de uma imobiliária: lead entra → IA conversa, qualifica, envia mídias, negocia → agenda visita no calendário do corretor → corretor só aparece pra visita e fechamento.
 
 ## Arquitetura
 
 Monorepo Turborepo:
 
 ```
-anfitri/
+imobia/
 ├── apps/
 │   ├── web/                 # Next.js 15 — painel corretor e admin
 │   └── api/                 # NestJS — backend principal
@@ -51,8 +51,8 @@ Pré-requisitos:
 
 ```bash
 # Clone e instale
-git clone git@github.com:anfitri/anfitri.git
-cd anfitri
+git clone git@github.com:imobia/imobia.git
+cd imobia
 pnpm install
 
 # Suba serviços locais (Postgres, Redis)

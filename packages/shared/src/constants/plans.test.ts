@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Plan } from '@anfitri/database';
+import { Plan } from '@imobia/database';
 import { PLAN_LIMITS, canAddBroker, canAddProperty, getPlanLimits } from './plans';
 
 describe('PLAN_LIMITS', () => {

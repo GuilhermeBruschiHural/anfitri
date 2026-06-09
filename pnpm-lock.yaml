@@ -35,15 +35,15 @@ importers:
 
   apps/api:
     dependencies:
-      '@anfitri/database':
-        specifier: workspace:*
-        version: link:../../packages/database
-      '@anfitri/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@fastify/helmet':
         specifier: ^13.0.0
         version: 13.0.2
+      '@imobia/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@imobia/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.26(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -90,7 +90,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@anfitri/shared':
+      '@imobia/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       next:
@@ -143,7 +143,7 @@ importers:
 
   packages/shared:
     dependencies:
-      '@anfitri/database':
+      '@imobia/database':
         specifier: workspace:*
         version: link:../database
       zod:

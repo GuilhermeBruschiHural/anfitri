@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@anfitri/database';
+import { prisma } from '@imobia/database';
 
 export type DependencyCheck = {
   ok: boolean;

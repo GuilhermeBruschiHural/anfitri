@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Anfitri base config",
+  "display": "Imobia base config",
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2023"],

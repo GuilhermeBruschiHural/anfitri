@@ -47,9 +47,9 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: anfitri
-          POSTGRES_PASSWORD: anfitri_test
-          POSTGRES_DB: anfitri_test
+          POSTGRES_USER: imobia
+          POSTGRES_PASSWORD: imobia_test
+          POSTGRES_DB: imobia_test
         ports:
           - 5432:5432
         options: >-
@@ -85,18 +85,18 @@ jobs:
       
       - name: Setup extensions
         run: |
-          PGPASSWORD=anfitri_test psql -h localhost -U anfitri -d anfitri_test \
+          PGPASSWORD=imobia_test psql -h localhost -U imobia -d imobia_test \
             -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS unaccent;"
       
       - name: Migrate database
         run: pnpm db:migrate
         env:
-          DATABASE_URL: postgresql://anfitri:anfitri_test@localhost:5432/anfitri_test
+          DATABASE_URL: postgresql://imobia:imobia_test@localhost:5432/imobia_test
       
       - name: Run tests
         run: pnpm test
         env:
-          DATABASE_URL: postgresql://anfitri:anfitri_test@localhost:5432/anfitri_test
+          DATABASE_URL: postgresql://imobia:imobia_test@localhost:5432/imobia_test
           REDIS_URL: redis://localhost:6379
           ANTHROPIC_API_KEY: dummy_test_key
           BETTER_AUTH_SECRET: test_secret_for_ci_only

@@ -1,4 +1,4 @@
-# CLAUDE.md — Instruções operacionais do projeto Anfitri
+# CLAUDE.md — Instruções operacionais do projeto Imobia
 
 > Este documento é a fonte única da verdade sobre \\\*\\\*como você (Claude) deve trabalhar neste projeto\\\*\\\*. Leia-o por completo no início de cada sessão. Quando houver conflito entre estas instruções e qualquer outra orientação ambígua, \\\*\\\*estas instruções prevalecem\\\*\\\*.
 
@@ -6,7 +6,7 @@
 
 ## 0\. Identidade e contexto
 
-**Projeto:** Anfitri — plataforma SaaS B2B de CRM imobiliário com IA conversacional ponta a ponta.
+**Projeto:** Imobia — plataforma SaaS B2B de CRM imobiliário com IA conversacional ponta a ponta.
 
 **Status:** desenvolvimento ativo, fase de MVP v1.
 
@@ -311,7 +311,7 @@ Você opera não apenas como desenvolvedor, mas como **maestro de uma equipe de 
 ### 4.2 Organização
 
 * Um arquivo, uma responsabilidade
-* Imports na ordem: bibliotecas externas, depois `@anfitri/\\\*`, depois relativos
+* Imports na ordem: bibliotecas externas, depois `@imobia/\\\*`, depois relativos
 * Funções > 50 linhas devem ser questionadas (não proibidas, mas justificadas)
 * Arquivos > 300 linhas geralmente indicam que precisam ser quebrados
 * Evite default exports (exceto onde a stack exige, ex: Next.js pages)
@@ -446,7 +446,7 @@ Em trabalho solo, commits diretos em branches de feature são OK. PRs entram em 
 ### 6.1 Layout do projeto
 
 ```
-anfitri/
+imobia/
 ├── apps/
 │   ├── web/                    # Next.js
 │   └── api/                    # NestJS

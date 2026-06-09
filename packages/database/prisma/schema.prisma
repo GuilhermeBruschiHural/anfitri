@@ -1,4 +1,4 @@
-// Anfitri - Schema completo do banco
+// Imobia - Schema completo do banco
 // PostgreSQL 16 + pgvector
 // 
 // Princípios de design:
@@ -530,8 +530,8 @@ model Message {
 }
 
 enum MessageDirection {
-  INBOUND   // lead → anfitri
-  OUTBOUND  // anfitri → lead
+  INBOUND   // lead → imobia
+  OUTBOUND  // imobia → lead
 }
 
 enum MessageChannel {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadEnv } from './env.schema';
 
 const base = {
-  DATABASE_URL: 'postgresql://anfitri:anfitri_dev@localhost:5432/anfitri',
+  DATABASE_URL: 'postgresql://imobia:imobia_dev@localhost:5432/imobia',
 };
 
 describe('loadEnv', () => {

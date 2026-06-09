@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { OrgStatus, Plan, prisma } from './index';
 
-describe('@anfitri/database exports', () => {
+describe('@imobia/database exports', () => {
   it('expõe os enums gerados pelo Prisma', () => {
     expect(Plan.TRIAL).toBe('TRIAL');
     expect(Plan.IMOBILIARIA).toBe('IMOBILIARIA');
@@ -18,7 +18,7 @@ describe('@anfitri/database exports', () => {
 // Só roda quando há um banco disponível (CI define DATABASE_URL; local após `docker compose up`).
 const itDb = process.env.DATABASE_URL ? it : it.skip;
 
-describe('@anfitri/database conectividade', () => {
+describe('@imobia/database conectividade', () => {
   afterAll(async () => {
     await prisma.$disconnect();
   });

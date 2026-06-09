@@ -1,5 +1,5 @@
 {
-  "name": "@anfitri/api",
+  "name": "@imobia/api",
   "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",
@@ -12,8 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anfitri/database": "workspace:*",
-    "@anfitri/shared": "workspace:*",
+    "@imobia/database": "workspace:*",
+    "@imobia/shared": "workspace:*",
     "@fastify/helmet": "^13.0.0",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",

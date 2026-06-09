@@ -5,7 +5,7 @@
  * suficiente para exercitar o painel e o agente de IA localmente.
  * Idempotente: pode rodar quantas vezes quiser.
  *
- * Uso: `pnpm --filter @anfitri/database db:seed`
+ * Uso: `pnpm --filter @imobia/database db:seed`
  */
 import { PropertyPurpose, PropertyType, PrismaClient } from '@prisma/client';
 
@@ -29,10 +29,10 @@ async function main() {
   });
 
   const owner = await prisma.user.upsert({
-    where: { email: 'dono@demo.anfitri.com.br' },
+    where: { email: 'dono@demo.imobia.com.br' },
     update: {},
     create: {
-      email: 'dono@demo.anfitri.com.br',
+      email: 'dono@demo.imobia.com.br',
       name: 'Maurício (Dono Demo)',
       emailVerified: true,
       role: 'OWNER',

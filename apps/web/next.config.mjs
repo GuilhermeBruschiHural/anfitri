@@ -5,7 +5,7 @@ const nextConfig = {
   // o type-check roda via `tsc --noEmit` no Turbo.
   eslint: { ignoreDuringBuilds: true },
   // Transpila os pacotes internos consumidos como código TS.
-  transpilePackages: ['@anfitri/shared'],
+  transpilePackages: ['@imobia/shared'],
 };
 
 export default nextConfig;

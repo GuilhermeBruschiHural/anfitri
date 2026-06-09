@@ -6,7 +6,7 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Anfitri — CRM imobiliário com IA',
+  title: 'Imobia — CRM imobiliário com IA',
   description:
     'Atendimento e CRM imobiliário com IA conversacional ponta a ponta. Sua imobiliária trabalhando 24/7.',
 };

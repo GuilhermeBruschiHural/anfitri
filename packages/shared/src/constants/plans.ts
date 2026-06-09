@@ -1,4 +1,4 @@
-import { Plan } from '@anfitri/database';
+import { Plan } from '@imobia/database';
 
 /**
  * Limites e preços por plano.

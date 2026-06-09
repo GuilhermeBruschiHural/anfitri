@@ -1,5 +1,5 @@
 /**
- * @anfitri/database
+ * @imobia/database
  *
  * Ponto único de acesso ao banco. Exporta o singleton `prisma`, o construtor
  * `PrismaClient` (para workers que precisam de instância dedicada) e todos os

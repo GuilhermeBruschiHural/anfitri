@@ -1,8 +1,8 @@
-# Arquitetura técnica Anfitri
+# Arquitetura técnica Imobia
 
 ## Visão geral
 
-Anfitri é uma plataforma SaaS multi-tenant que combina CRM imobiliário com agente de IA conversacional. Toda imobiliária (organização) é isolada logicamente; dados nunca cruzam fronteira de organização.
+Imobia é uma plataforma SaaS multi-tenant que combina CRM imobiliário com agente de IA conversacional. Toda imobiliária (organização) é isolada logicamente; dados nunca cruzam fronteira de organização.
 
 ## Princípios
 
@@ -53,7 +53,7 @@ Filas separadas por tipo de trabalho:
 
 ### IA (camada de aplicação)
 
-Pacote `@anfitri/ai` isola:
+Pacote `@imobia/ai` isola:
 - **Prompts**: system prompts versionados (cada versão é testável)
 - **Tools**: funções que o agente pode chamar (typed via Zod)
 - **Memory**: gestão de contexto curto e longo prazo

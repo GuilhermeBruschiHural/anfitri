@@ -1,5 +1,5 @@
 /**
- * @anfitri/shared
+ * @imobia/shared
  *
  * Tipos, validadores (Zod), constantes e utilitários compartilhados entre os
  * apps `web` e `api`.
