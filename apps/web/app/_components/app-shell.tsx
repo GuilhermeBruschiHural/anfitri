@@ -7,7 +7,7 @@ type ShellUser = { name: string; email: string; role: string };
 
 const NAV: { label: string; href: string; enabled: boolean }[] = [
   { label: 'Visão geral', href: '/app', enabled: true },
-  { label: 'Imóveis', href: '/app/imoveis', enabled: false },
+  { label: 'Imóveis', href: '/app/imoveis', enabled: true },
   { label: 'Atendimentos', href: '/app/atendimentos', enabled: false },
   { label: 'Documentos', href: '/app/documentos', enabled: false },
 ];
