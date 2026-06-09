@@ -1,6 +1,6 @@
 import Link from 'next/link';
+import { BackgroundSwitcher } from './_components/background-switcher';
 import { Logo } from './_components/logo';
-import { TechBackground } from './_components/tech-background';
 
 const MODULES = [
   {
@@ -65,7 +65,7 @@ export default function HomePage() {
 
       {/* Hero */}
       <section className="relative">
-        <TechBackground />
+        <BackgroundSwitcher />
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-6 pb-24 pt-16 text-center sm:pt-24">
           <span className="reveal reveal-1 mb-6 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/70 px-4 py-1.5 text-xs font-medium text-brand backdrop-blur">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-accent" />

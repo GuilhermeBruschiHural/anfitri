@@ -173,12 +173,100 @@ html {
   box-shadow: 0 16px 40px -10px rgba(18, 184, 134, 0.7);
 }
 
+/* ============================================================
+   Variantes avançadas de fundo (HUD, Neural, Aurora)
+   ============================================================ */
+@keyframes spin-cw {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes spin-ccw {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -1200;
+  }
+}
+@keyframes aurora-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(7%, -5%) scale(1.18);
+  }
+  66% {
+    transform: translate(-6%, 6%) scale(0.9);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes ring-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-spin-16 {
+  animation: spin-cw 16s linear infinite;
+}
+.animate-spin-24-rev {
+  animation: spin-ccw 24s linear infinite;
+}
+.animate-spin-44 {
+  animation: spin-cw 44s linear infinite;
+}
+.animate-ring-breathe {
+  animation: ring-breathe 5s ease-in-out infinite;
+}
+
+/* Varredura de radar (conic gradient girando) */
+.radar-sweep {
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 280deg,
+    rgba(18, 184, 134, 0.18) 330deg,
+    rgba(61, 245, 192, 0.5) 360deg
+  );
+  animation: spin-cw 5.5s linear infinite;
+  mask-image: radial-gradient(circle, transparent 18%, #000 19%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 19%, #000 100%);
+}
+
+/* Traços de circuito (SVG) com fluxo animado */
+.circuit-flow {
+  stroke-dasharray: 5 11;
+  animation: dash-flow 20s linear infinite;
+}
+
+/* Blobs de aurora flutuando */
+.aurora-blob {
+  animation: aurora-drift 20s ease-in-out infinite;
+}
+
 /* Respeita preferência de redução de movimento */
 @media (prefers-reduced-motion: reduce) {
   .animate-spin-slow,
   .animate-spin-slow-reverse,
   .animate-float,
   .animate-pulse-glow,
+  .animate-spin-16,
+  .animate-spin-24-rev,
+  .animate-spin-44,
+  .animate-ring-breathe,
+  .radar-sweep,
+  .circuit-flow,
+  .aurora-blob,
   .tech-grid,
   .scanline {
     animation: none !important;
