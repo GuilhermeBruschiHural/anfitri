@@ -23,7 +23,9 @@ function isVariant(value: string | null): value is Variant {
  * Temporário: ao escolher a versão final, fixamos o vencedor e removemos o seletor.
  */
 export function BackgroundSwitcher() {
-  const [variant, setVariant] = useState<Variant>('hud');
+  // Padrão: Neural (escolha preferida do humano em 2026-06-09). Seletor mantido
+  // para validação; quando confirmado, fixar e remover o seletor.
+  const [variant, setVariant] = useState<Variant>('neural');
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
