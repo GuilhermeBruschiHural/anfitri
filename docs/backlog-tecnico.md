@@ -25,6 +25,9 @@ Meta do escopo: 60% global, 80% em billing/IA/auth/multi-tenancy. Configurar `vi
 ### BT-007 — postcss <8.5.10 (moderada, transitiva via Next) (baixa)
 `pnpm audit` aponta GHSA-qx2v-qp2m-jg93 (XSS no CSS stringify) em `postcss@8.4.31`, puxado por `next@15.5.19` (build-time). Não bloqueia o CI (`--audit-level=high`). Resolver quando o Next atualizar o postcss embutido ou via `pnpm.overrides` (`postcss: ">=8.5.10"`) — validando que não quebra o build do Next antes de fixar.
 
+### BT-008 — Reconciliar schema Prisma com o modelo do functions.md (alta)
+O `docs/functions.md` (spec do produto) traz um modelo de Imóvel **muito mais rico** que o `schema.prisma` atual: proprietário com múltiplos contatos + mídia de origem, IPTU/ITR, seguros (fiança/incêndio), padrão/situação, exclusividade/autorização, FGTS/financiamento, zoneamento, metragens (total/útil/comum/privativa), infraestrutura[], serviços[], lazer[], social, íntima, armários[], piso[], comissões[] (rateio multi-corretor), publicação multi-portais (+28), filial/multi-equipe, e fluxo de **aprovação por analista**. O pipeline também usa 5 estágios nomeados (Aguardando→Em Atendimento→Visita→Proposta→Fechado + Arquivado). Planejar migração incremental do schema (provavelmente normalizar características em tabelas de atributos + enums novos), alinhando ao escopo e aos docs de CRM que o humano vai fornecer. **Não** mexer no schema antes de receber esses docs e validar o modelo.
+
 ## Resolvido
 
 (vazio)

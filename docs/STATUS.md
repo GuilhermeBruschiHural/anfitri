@@ -1,5 +1,23 @@
 # STATUS
 
+## 2026-06-09
+
+### Concluído
+- [feat/web] **Nova identidade visual + landing ImobIA**: branco + verde luxuoso com fundo tecnológico estilo HUD/Jarvis (rede neural em `canvas`, anéis girando, grid, glow), animado e com `prefers-reduced-motion`. Fontes Inter + Space Grotesk. Hero + seção de módulos (do `functions.md`) + faixa da ImobIA + CTAs. Build estático verde (7 rotas), render verificado ao vivo.
+- [feat/web] **Shells de `/login` e `/signup`** na nova identidade (UI apenas; backend de auth na Semana 2).
+- [chore] Marca unificada para **ImobIA** em toda a prosa/docs (pacotes seguem `imobia`/`@imobia`).
+- [docs] `functions.md` (spec do produto) incorporado ao repo; decisão de identidade movida para `docs/validated/`.
+
+### Próximo
+- Reconciliar schema Prisma com o modelo rico do `functions.md` (Módulo 1) — ver BT-008; aguardando os docs de CRM do humano.
+- Semana 2: backend de auth (BetterAuth) ligando os shells de login/signup; multi-tenant.
+
+### Métricas
+- Testes: 34 (sem alteração — UI nova é shell). Build/typecheck/lint verdes. Web First Load ~107KB (< 200KB).
+- Pendências de validação: 1 (textos legais). Identidade visual: **direção aprovada** (iterações bem-vindas).
+
+---
+
 ## 2026-06-08
 
 ### Concluído

@@ -38,3 +38,13 @@ Precisamos decidir a identidade (logo, paleta definitiva, tipografia, tom visual
 ## O que faço enquanto espero
 
 Sigo para a Semana 2 (auth + webhook Meta), que não depende de identidade visual.
+
+---
+
+## Decisão (2026-06-09)
+
+**Direção aprovada pelo humano:** branco + verde luxuoso, com fundo tecnológico
+estilo HUD/Jarvis (rede neural animada, anéis girando, glow). Marca grafada
+**ImobIA** ("imob" + "IA"). Implementada na landing (`apps/web/app/page.tsx`) e
+nas telas de auth. Identidade/logo formais e refinamentos de design system
+seguem como iteração contínua; esta decisão fixa apenas a direção visual.

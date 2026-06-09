@@ -1,6 +1,6 @@
 # INBOX — Itens pendentes de validação
 
-Última atualização: 2026-06-08
+Última atualização: 2026-06-09
 
 ## Bloqueantes (alta prioridade)
 
@@ -8,8 +8,11 @@
 
 ## Não bloqueantes
 
-- [ ] [Identidade visual e design](pending-validation/2026-06-08-01-identidade-visual.md) — recomendo manter placeholder neutro agora e definir na Semana 3. Não bloqueia.
 - [ ] [Textos legais (Termos/Privacidade/LGPD/DPA/disclaimer IA)](pending-validation/2026-06-08-02-textos-legais.md) — recomendo que eu rascunhe e o jurídico revise. Vira bloqueante antes do lançamento/verificação Meta.
+
+## Resolvidos recentemente
+
+- [x] Identidade visual → **direção aprovada** (branco + verde + tech/HUD). Ver [docs/validated](validated/2026-06-08-01-identidade-visual.md).
 
 ## Tarefas administrativas suas (paralelo, da Semana 1 do plano)
 
