@@ -233,21 +233,36 @@ model Broker {
 // IMÓVEIS
 // ============================================================================
 
+// Campos derivados de docs/functions.md §2 (Cadastro de Imóveis). Grupos de
+// checkboxes ficam como String[]; proprietário/comissões têm dados primários em
+// colunas e extras/repetições em JSON (normalização completa fica para depois —
+// ver backlog BT-008).
 model Property {
   id             String   @id @default(cuid())
   organizationId String
-  
-  // Identificação
-  internalCode   String?  // código interno da imobiliária
+
+  // Identificação (§2.4)
+  internalCode   String?  // código interno
+  altReference   String?  // referência alternativa
   title          String
-  description    String?  @db.Text
-  
-  // Tipo e finalidade
+  description    String?  @db.Text // descrição do site (§2.8)
+  branch         String?  // filial / unidade
+
+  // Estrutura (§2.2) e pretensão (§2.4)
+  category       PropertyCategory?
   type           PropertyType
   purpose        PropertyPurpose
   status         PropertyStatus @default(AVAILABLE)
-  
-  // Localização
+
+  // Proprietário (§2.1)
+  ownerName        String?
+  ownerEmail       String?
+  ownerPhone       String?
+  ownerMediaSource String? // mídia de origem da captação
+  ownerReportFreq  String? // frequência de relatório ao proprietário
+  ownerContacts    Json?   // telefones/e-mails adicionais
+
+  // Localização (§2.3)
   address        String
   number         String?
   complement     String?
@@ -257,69 +272,148 @@ model Property {
   zipCode        String
   latitude       Float?
   longitude      Float?
-  
-  // Características
-  bedrooms       Int?
-  bathrooms      Int?
-  suites         Int?
-  parkingSpots   Int?
+
+  // Características (§2.4)
+  iptuPaymentMode       String? // Mensal/Anual
+  iptuYearCents         BigInt?
+  insuranceFireCents    BigInt?
+  insuranceTenancyCents BigInt?
+  standard              StandardLevel?
+  locationStandard      StandardLevel?
+  condition             PropertyCondition?
+  isRented              Boolean @default(false)
+  authorizedToSell      Boolean @default(false) // bloqueia publicação se false
+  isExclusive           Boolean @default(false)
+  yearBuilt             Int?
+  yearRenovated         Int?
+  usedFgtsLast3y        Boolean @default(false)
+  acceptsFinancing      Boolean @default(false)
+  zoning                String?
+  appraisedSaleCents    BigInt?
+  appraisedRentCents    BigInt?
+
+  // Detalhes / metragem (§2.5)
   totalAreaM2    Float?
+  usableAreaM2   Float?
+  commonAreaM2   Float?
   privateAreaM2  Float?
+  solarPosition  String?
+  position       String?
+  ceilingHeight  String?
+  floorsCount    Int?
   floorNumber    Int?
-  yearBuilt      Int?
-  
-  // Valores (em centavos pra evitar float)
+
+  // Cômodos (§2.6)
+  bedrooms          Int?
+  bathrooms         Int?
+  suites            Int?
+  livingRooms       Int?
+  parkingSpots      Int?
+  parkingCovered    Int?
+  parkingUncovered  Int?
+
+  // Grupos de checkboxes (§2.5 / §2.6)
+  infrastructure String[] @default([])
+  services       String[] @default([])
+  leisure        String[] @default([])
+  closets        String[] @default([])
+  flooring       String[] @default([])
+
+  // Atalhos booleanos comuns (filtros rápidos)
+  hasPool           Boolean @default(false)
+  hasGym            Boolean @default(false)
+  hasElevator       Boolean @default(false)
+  hasBalcony        Boolean @default(false)
+  hasSacada         Boolean @default(false)
+  hasBarbecue       Boolean @default(false)
+  hasOffice         Boolean @default(false)
+  hasJacuzzi        Boolean @default(false)
+  hasLavabo         Boolean @default(false)
+  reversibleBedroom Boolean @default(false)
+  isFurnished       Boolean @default(false)
+  isSemiFurnished   Boolean @default(false)
+  acceptsPets       Boolean @default(false)
+
+  // Tags livres
+  tags           String[] @default([])
+
+  // Valores (centavos)
   salePriceCents     BigInt?
   rentPriceCents     BigInt?
   condoFeeCents      BigInt?
-  iptuYearCents      BigInt?
-  
-  // Características booleanas (índice composto facilita filtros)
-  hasPool        Boolean @default(false)
-  hasGym         Boolean @default(false)
-  hasElevator    Boolean @default(false)
-  hasBalcony     Boolean @default(false)
-  hasBarbecue    Boolean @default(false)
-  isFurnished    Boolean @default(false)
-  acceptsPets    Boolean @default(false)
-  
-  // Tags livres (extensível)
-  tags           String[] @default([])
-  
-  // Mídia
+
+  // Mídia (§2.7 / §2.8)
   photos         PropertyPhoto[]
   videoUrl       String?
   virtualTourUrl String?
   floorPlanUrl   String?
-  
-  // IA: embedding pra busca semântica
-  // Geramos a partir de title + description + features
-  embedding      Unsupported("vector(1024)")? // Voyage embeddings
-  
+
+  // Publicação (§2.8)
+  published        Boolean @default(false) // anunciar
+  notifyOwner      Boolean @default(false)
+  featured         Boolean @default(false)
+  superFeatured    Boolean @default(false)
+  portalTitle      String?
+  useTitleOnSite   Boolean @default(true)
+  publishOnSite    Boolean @default(false)
+  publishValueMode String? // venda+locação / só venda / só locação / não publicar
+  portals          String[] @default([])
+
+  // Comissões (§2.9)
+  commissions         Json?   // rateios: [{ type, brokerId, purpose, percentage, date }]
+  commercialCondition String? @db.Text
+
+  // IA: embedding pra busca semântica (title + description + features)
+  embedding      Unsupported("vector(1024)")?
+
   // Corretor responsável
   brokers        Broker[] @relation("PropertyBroker")
-  
+
   // Origem (importação)
   source         String?  // "manual", "csv", "zap", "viva_real"
   sourceUrl      String?
   importJobId    String?
-  
+
   // Auditoria
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   deletedAt      DateTime?
-  
+
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   leads          LeadInterest[]
   visits         Visit[]
   importJob      ImportJob? @relation(fields: [importJobId], references: [id])
-  
+
   @@index([organizationId, status])
   @@index([organizationId, type, purpose])
   @@index([city, neighborhood])
   @@index([salePriceCents])
   @@index([rentPriceCents])
   @@map("properties")
+}
+
+enum PropertyCategory {
+  RESIDENTIAL
+  COMMERCIAL
+  INDUSTRIAL
+  RURAL
+  SEASONAL
+}
+
+enum StandardLevel {
+  NOT_INFORMED
+  LOW
+  MEDIUM
+  HIGH
+  LUXURY
+}
+
+enum PropertyCondition {
+  NOT_INFORMED
+  NEW
+  USED
+  UNDER_CONSTRUCTION
+  OFF_PLAN
 }
 
 enum PropertyType {
@@ -342,6 +436,7 @@ enum PropertyPurpose {
 }
 
 enum PropertyStatus {
+  PROVISIONAL
   AVAILABLE
   RESERVED
   UNDER_NEGOTIATION
