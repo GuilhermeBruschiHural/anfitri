@@ -1,6 +1,28 @@
 # STATUS
 
-## 2026-06-09
+## 2026-06-09 (tarde)
+
+### Concluído
+- [feat/web] **Fundo da landing reformulado**: 3 variantes tech com switcher ao vivo — **HUD/Jarvis** (SVG: anéis, radar sweep, ticks, mira, circuito), **Neural** (rede de partículas interativa no cursor) e **Aurora** (mesh de gradientes). Persiste a escolha em localStorage. Aguardando o humano escolher a definitiva (aí fixo e removo o switcher).
+- [feat/crm] **Cadastro de Imóvel (Módulo 1)** ponta a ponta:
+  - Schema `Property` expandido com os campos do `functions.md §2` (proprietário, IPTU/seguros, padrão/situação, metragens, infra/serviços/lazer/armários/piso, publicação/portais, comissões, exclusividade/autorização) + enums + migration.
+  - `@imobia/shared`: listas de opções + `createPropertySchema` (Zod), com a regra "só publica se autorizado".
+  - API `PropertyModule`: `POST`/`GET /api/properties` multi-tenant (org da sessão) + `ZodValidationPipe`.
+  - Web: `/app/imoveis` (lista) e `/app/imoveis/novo` (formulário multi-seção).
+- [test] e2e verificado com processos frescos: signup → `POST /api/properties` (201) → `GET` (200, imóvel na lista). Regra de publicação retorna 400 sem autorização.
+
+### Próximo
+- Humano: escolher a variante de fundo.
+- CRM: edição/detalhe de imóvel, upload de fotos (R2), filtros/busca (§9); depois Leads (Módulo 2) e Documentos (Módulo 3).
+- Onboarding + RBAC (BT-010).
+
+### Métricas
+- Testes: **48** (4 db + 26 shared + 18 api). Build/typecheck/lint verdes.
+- Form de imóvel: First Load ~149KB (rota dinâmica protegida).
+
+---
+
+## 2026-06-09 (manhã)
 
 ### Concluído
 - [feat/web] **Nova identidade visual + landing ImobIA**: branco + verde luxuoso com fundo tecnológico estilo HUD/Jarvis (rede neural em `canvas`, anéis girando, grid, glow), animado e com `prefers-reduced-motion`. Fontes Inter + Space Grotesk. Hero + seção de módulos (do `functions.md`) + faixa da ImobIA + CTAs. Build estático verde (7 rotas), render verificado ao vivo.
