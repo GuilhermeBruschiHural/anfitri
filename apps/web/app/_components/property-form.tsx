@@ -22,6 +22,7 @@ import {
   createPropertySchema,
 } from '@imobia/shared';
 import { ApiError, apiPost } from '../lib/api';
+import { lookupCep } from '../lib/cep';
 import {
   CheckboxGroup,
   Field,
@@ -74,8 +75,41 @@ export function PropertyForm() {
   });
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [cepStatus, setCepStatus] = useState<'idle' | 'loading' | 'ok' | 'notfound'>('idle');
 
   const text = (key: string) => (v: string) => setT((s) => ({ ...s, [key]: v }));
+
+  async function handleCep(value: string) {
+    setT((s) => ({ ...s, zipCode: value }));
+    const digits = value.replace(/\D/g, '');
+    if (digits.length !== 8) {
+      setCepStatus('idle');
+      return;
+    }
+    setCepStatus('loading');
+    const result = await lookupCep(digits);
+    if (!result) {
+      setCepStatus('notfound');
+      return;
+    }
+    setCepStatus('ok');
+    setT((s) => ({
+      ...s,
+      address: result.address || s.address || '',
+      neighborhood: result.neighborhood || s.neighborhood || '',
+      city: result.city || s.city || '',
+      state: result.state || s.state || '',
+    }));
+  }
+
+  const cepHint =
+    cepStatus === 'loading'
+      ? 'Buscando endereço…'
+      : cepStatus === 'ok'
+        ? 'Endereço preenchido pelo CEP.'
+        : cepStatus === 'notfound'
+          ? 'CEP não encontrado — preencha manualmente.'
+          : undefined;
   const flag = (key: string) => (v: boolean) => setFlags((s) => ({ ...s, [key]: v }));
   const toggleGroup = (key: keyof GroupState) => (option: string) =>
     setGroups((s) => ({
@@ -232,12 +266,15 @@ export function PropertyForm() {
         </Field>
       </Section>
 
-      <Section title="Localização" description="Endereço do imóvel.">
-        <Field label="Logradouro" required full>
-          <TextInput value={t.address ?? ''} onChange={text('address')} placeholder="Rua, avenida…" />
+      <Section title="Localização" description="Comece pelo CEP — preenchemos o endereço automaticamente.">
+        <Field label="CEP" required hint={cepHint}>
+          <TextInput value={t.zipCode ?? ''} onChange={handleCep} placeholder="86000-000" />
         </Field>
         <Field label="Número">
           <TextInput value={t.number ?? ''} onChange={text('number')} />
+        </Field>
+        <Field label="Logradouro" required full>
+          <TextInput value={t.address ?? ''} onChange={text('address')} placeholder="Rua, avenida…" />
         </Field>
         <Field label="Complemento">
           <TextInput value={t.complement ?? ''} onChange={text('complement')} />
@@ -250,9 +287,6 @@ export function PropertyForm() {
         </Field>
         <Field label="Estado (UF)" required>
           <TextInput value={t.state ?? ''} onChange={text('state')} placeholder="PR" />
-        </Field>
-        <Field label="CEP" required>
-          <TextInput value={t.zipCode ?? ''} onChange={text('zipCode')} placeholder="86000-000" />
         </Field>
       </Section>
 
