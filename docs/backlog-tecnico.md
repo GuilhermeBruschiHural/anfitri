@@ -34,6 +34,9 @@ Em dev (web :3000 / api :3001, host `localhost`) o cookie de sessão é comparti
 ### BT-010 — Onboarding e organizationId NOT NULL (média)
 `organizationId` em `users` ficou nullable para acomodar o fluxo do BetterAuth (o hook seta no signup). Avaliar reforçar a integridade (NOT NULL + invariante de app) e criar um fluxo de onboarding pós-signup para nomear/editar a imobiliária (hoje o nome vem do campo "Imobiliária" do signup ou cai em "Minha Imobiliária"). RBAC nas rotas do painel também pendente.
 
+### BT-011 — Rate limiting em endpoints sensíveis (média)
+Auth (`/api/auth/*`), upload de fotos (`POST /api/properties/:id/photos`) e servir foto (`GET .../photos/:photoId`) não têm rate limiting (CLAUDE §4.8). Adicionar throttling transversal (ex.: `@nestjs/throttler`) — upload ~poucos/min por usuário, auth agressivo por IP. Levantado na revisão do upload de fotos.
+
 ## Resolvido
 
 (vazio)

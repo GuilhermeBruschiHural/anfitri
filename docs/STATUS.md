@@ -5,17 +5,17 @@
 ### Concluído
 - [feat/web] **CEP primeiro no cadastro de imóvel + autopreenchimento via ViaCEP** (logradouro/bairro/cidade/UF).
 - [feat/crm] **Detalhe + busca/filtros de imóveis**: `GET /api/properties/:id` (detalhe, multi-tenant) e filtros (`q`, `status`, `type`, `purpose`) na listagem; página `/app/imoveis/[id]` e barra de busca/filtros na lista (linhas linkam para o detalhe). e2e OK (criar → busca acha → detalhe renderiza).
-- [chore/seg] Chaves R2 movidas para o `.env` (estavam no `.env.example`, que é versionado) — sem vazamento (não commitado). Deps de upload instaladas (S3 SDK, sharp, @fastify/multipart).
+- [chore/seg] Chaves R2 movidas para o `.env` (estavam no `.env.example`, que é versionado) — sem vazamento (não commitado).
+- [feat/crm] **Upload de fotos no R2** ponta a ponta: `POST/GET/DELETE /api/properties/:id/photos` (multipart + Sharp gerando webp + thumbnail; objetos privados servidos via URL assinada; multi-tenant). Galeria com upload/exclusão na página de detalhe. e2e real contra o bucket OK (upload→servir 200 webp→excluir→404; acesso cross-org→404). Revisão adversarial aplicada (cleanup de órfão no R2, transação no `order`, limite de pixels, logs, expiração 30min, upload paralelo no front).
 
 ### Bloqueado
-- **Upload de fotos (R2)** — token retornou `AccessDenied`; aguardando recriação com *Object Read & Write* (ver INBOX). Resto do CRM não depende disso.
+- (nenhum)
 
 ### Próximo
-- Quando o token R2 for corrigido: endpoint de upload (Sharp → R2, servir via URL assinada) + uploader no detalhe.
-- Edição de imóvel (PATCH + reuso do formulário). Depois: onboarding + RBAC; Módulo 2 (Leads).
+- Edição de imóvel (PATCH + reuso do formulário). Depois: onboarding + RBAC; rate limiting (BT-011); Módulo 2 (Leads).
 
 ### Métricas
-- Testes: **51** (4 db + 26 shared + 21 api). Build/typecheck/lint verdes.
+- Testes: **59** (4 db + 26 shared + 29 api). Build/typecheck/lint verdes.
 
 ---
 

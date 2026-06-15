@@ -23,6 +23,13 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
 
+  // Cloudflare R2 (S3-compatible) — armazenamento de mídia.
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET_NAME: z.string().optional(),
+  R2_PUBLIC_URL: z.string().url().optional(),
+
   // Integrações externas: opcionais nesta fase (preenchidas pelo humano depois).
   ANTHROPIC_API_KEY: z.string().optional(),
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),

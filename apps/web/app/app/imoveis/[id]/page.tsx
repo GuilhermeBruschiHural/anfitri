@@ -11,6 +11,7 @@ import {
   STANDARD_LEVEL_LABELS,
   centsToBRL,
 } from '@imobia/shared';
+import { PhotoGallery } from '../../../_components/photo-gallery';
 import { serverApiGet } from '../../../lib/api-server';
 
 export const metadata: Metadata = { title: 'Imóvel — ImobIA' };
@@ -63,7 +64,7 @@ type Detail = {
   published: boolean;
   portals: string[];
   portalTitle: string | null;
-  photos: { id: string; url: string; thumbnailUrl: string | null }[];
+  photos: { id: string }[];
 };
 
 const label = (map: Record<string, string>, key: string | null) => (key ? (map[key] ?? key) : '—');
@@ -127,25 +128,9 @@ export default async function ImovelDetailPage({ params }: { params: Promise<{ i
         </span>
       </div>
 
-      {/* Galeria de fotos (upload chega quando o R2 estiver liberado) */}
+      {/* Fotos (upload/listagem/exclusão via R2 + URLs assinadas) */}
       <div className="mt-6">
-        {p.photos.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {p.photos.map((photo) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={photo.id}
-                src={photo.thumbnailUrl ?? photo.url}
-                alt={p.title}
-                className="aspect-square w-full rounded-xl object-cover"
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-400">
-            Sem fotos ainda — o upload será liberado em breve.
-          </div>
-        )}
+        <PhotoGallery propertyId={p.id} photos={p.photos} />
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

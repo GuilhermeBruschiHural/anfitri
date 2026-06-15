@@ -4,7 +4,7 @@
 
 ## Bloqueantes (alta prioridade)
 
-- [ ] **Token R2 com `AccessDenied`** — as chaves autenticam mas não têm permissão de escrita. Recriar o token em Cloudflare → R2 → *Manage API Tokens* com **Object Read & Write** e escopo no bucket `imobia-dev`; colar Access Key ID + Secret no `.env`. Bloqueia **só** o upload de fotos (resto do CRM segue). As 5 chaves já estão no `.env` (não no `.env.example`).
+- (nenhum no momento)
 
 ## Não bloqueantes
 
@@ -13,6 +13,7 @@
 
 ## Resolvidos recentemente
 
+- [x] **Token/bucket R2** → resolvido (o nome do bucket no `.env` estava `imobia-dev`, o real é `imobi-dev`). Upload de fotos funcionando.
 - [x] Identidade visual → **direção aprovada** (branco + verde + tech/HUD). Ver [docs/validated](validated/2026-06-08-01-identidade-visual.md).
 
 ## Tarefas administrativas suas (paralelo, da Semana 1 do plano)

@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import helmet from '@fastify/helmet';
+import multipart from '@fastify/multipart';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -17,6 +18,9 @@ async function bootstrap(): Promise<void> {
 
   // Headers de segurança (CLAUDE.md §4.8).
   await app.register(helmet);
+
+  // Upload multipart (fotos de imóveis) — limite de 10 MB, 1 arquivo por request.
+  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
   // CORS restritivo: allowlist de origins, nunca "*". `credentials` é obrigatório
   // para os cookies de sessão do BetterAuth (cross-origin web -> api).

@@ -24,7 +24,9 @@ export type PropertySummary = {
   createdAt: Date;
 };
 
-type PropertyRow = Prisma.PropertyGetPayload<{ include: { photos: true } }>;
+type PropertyRow = Prisma.PropertyGetPayload<{
+  include: { photos: { select: { id: true; order: true; caption: true } } };
+}>;
 type MoneyField =
   | 'salePriceCents'
   | 'rentPriceCents'
@@ -117,7 +119,9 @@ export class PropertyService {
   async findOne(organizationId: string, id: string): Promise<PropertyDetail | null> {
     const row = await prisma.property.findFirst({
       where: { id, organizationId, deletedAt: null },
-      include: { photos: { orderBy: { order: 'asc' } } },
+      include: {
+        photos: { select: { id: true, order: true, caption: true }, orderBy: { order: 'asc' } },
+      },
     });
     if (!row) return null;
 
