@@ -158,3 +158,15 @@ export const createPropertySchema = z
 
 export type CreatePropertyInput = z.input<typeof createPropertySchema>;
 export type CreatePropertyData = z.output<typeof createPropertySchema>;
+
+const emptyToUndefined = (v: unknown) => (v === '' || v == null ? undefined : v);
+
+/** Filtros da listagem de imóveis (query string). Strings vazias = sem filtro. */
+export const propertyQuerySchema = z.object({
+  q: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  status: z.preprocess(emptyToUndefined, z.nativeEnum(PropertyStatus).optional()),
+  type: z.preprocess(emptyToUndefined, z.nativeEnum(PropertyType).optional()),
+  purpose: z.preprocess(emptyToUndefined, z.nativeEnum(PropertyPurpose).optional()),
+});
+
+export type PropertyQuery = z.output<typeof propertyQuerySchema>;

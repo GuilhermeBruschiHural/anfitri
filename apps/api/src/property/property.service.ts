@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, prisma } from '@imobia/database';
-import type { CreatePropertyData } from '@imobia/shared';
+import type { CreatePropertyData, PropertyQuery } from '@imobia/shared';
 
 function toBigInt(value: number | undefined): bigint | null {
   return value != null ? BigInt(value) : null;
@@ -23,6 +23,20 @@ export type PropertySummary = {
   rentPriceCents: number | null;
   createdAt: Date;
 };
+
+type PropertyRow = Prisma.PropertyGetPayload<{ include: { photos: true } }>;
+type MoneyField =
+  | 'salePriceCents'
+  | 'rentPriceCents'
+  | 'condoFeeCents'
+  | 'iptuYearCents'
+  | 'insuranceFireCents'
+  | 'insuranceTenancyCents'
+  | 'appraisedSaleCents'
+  | 'appraisedRentCents';
+
+/** Detalhe do imóvel com os campos monetários convertidos de BigInt para number. */
+export type PropertyDetail = Omit<PropertyRow, MoneyField> & Record<MoneyField, number | null>;
 
 @Injectable()
 export class PropertyService {
@@ -60,9 +74,22 @@ export class PropertyService {
     return created;
   }
 
-  async list(organizationId: string): Promise<PropertySummary[]> {
+  async list(organizationId: string, query: PropertyQuery = {}): Promise<PropertySummary[]> {
+    const where: Prisma.PropertyWhereInput = { organizationId, deletedAt: null };
+    if (query.status) where.status = query.status;
+    if (query.type) where.type = query.type;
+    if (query.purpose) where.purpose = query.purpose;
+    if (query.q) {
+      where.OR = [
+        { title: { contains: query.q, mode: 'insensitive' } },
+        { internalCode: { contains: query.q, mode: 'insensitive' } },
+        { neighborhood: { contains: query.q, mode: 'insensitive' } },
+        { city: { contains: query.q, mode: 'insensitive' } },
+      ];
+    }
+
     const rows = await prisma.property.findMany({
-      where: { organizationId, deletedAt: null },
+      where,
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -84,5 +111,38 @@ export class PropertyService {
       salePriceCents: centsToNumber(row.salePriceCents),
       rentPriceCents: centsToNumber(row.rentPriceCents),
     }));
+  }
+
+  /** Detalhe completo de um imóvel (escopado na organização). `null` se não existir. */
+  async findOne(organizationId: string, id: string): Promise<PropertyDetail | null> {
+    const row = await prisma.property.findFirst({
+      where: { id, organizationId, deletedAt: null },
+      include: { photos: { orderBy: { order: 'asc' } } },
+    });
+    if (!row) return null;
+
+    const {
+      salePriceCents,
+      rentPriceCents,
+      condoFeeCents,
+      iptuYearCents,
+      insuranceFireCents,
+      insuranceTenancyCents,
+      appraisedSaleCents,
+      appraisedRentCents,
+      ...rest
+    } = row;
+
+    return {
+      ...rest,
+      salePriceCents: centsToNumber(salePriceCents),
+      rentPriceCents: centsToNumber(rentPriceCents),
+      condoFeeCents: centsToNumber(condoFeeCents),
+      iptuYearCents: centsToNumber(iptuYearCents),
+      insuranceFireCents: centsToNumber(insuranceFireCents),
+      insuranceTenancyCents: centsToNumber(insuranceTenancyCents),
+      appraisedSaleCents: centsToNumber(appraisedSaleCents),
+      appraisedRentCents: centsToNumber(appraisedRentCents),
+    };
   }
 }

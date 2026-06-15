@@ -24,7 +24,11 @@ type PropertyRow = {
   createdAt: string;
 };
 
+type SearchParams = Record<string, string | string[] | undefined>;
+
 const label = (map: Record<string, string>, key: string) => map[key] ?? key;
+const enumOptions = (map: Record<string, string>) =>
+  Object.entries(map).map(([value, text]) => ({ value, text }));
 
 function priceLabel(row: PropertyRow): string {
   if (row.salePriceCents) return centsToBRL(row.salePriceCents);
@@ -32,8 +36,31 @@ function priceLabel(row: PropertyRow): string {
   return '—';
 }
 
-export default async function ImoveisPage() {
-  const properties = (await serverApiGet<PropertyRow[]>('/api/properties')) ?? [];
+const selectClass =
+  'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand';
+
+export default async function ImoveisPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const sp = await searchParams;
+  const get = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string) : '');
+  const q = get('q');
+  const status = get('status');
+  const type = get('type');
+  const purpose = get('purpose');
+
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (status) params.set('status', status);
+  if (type) params.set('type', type);
+  if (purpose) params.set('purpose', purpose);
+  const qs = params.toString();
+  const hasFilters = qs.length > 0;
+
+  const properties =
+    (await serverApiGet<PropertyRow[]>(`/api/properties${hasFilters ? `?${qs}` : ''}`)) ?? [];
 
   return (
     <div>
@@ -41,7 +68,8 @@ export default async function ImoveisPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900">Imóveis</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {properties.length} {properties.length === 1 ? 'imóvel' : 'imóveis'} na carteira.
+            {properties.length} {properties.length === 1 ? 'imóvel' : 'imóveis'}
+            {hasFilters ? ' (filtrado)' : ' na carteira'}.
           </p>
         </div>
         <Link
@@ -52,15 +80,66 @@ export default async function ImoveisPage() {
         </Link>
       </div>
 
+      {/* Busca e filtros (form GET) */}
+      <form method="get" className="mt-6 flex flex-wrap items-center gap-2">
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Buscar por título, código, bairro ou cidade…"
+          className="min-w-[240px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+        />
+        <select name="type" defaultValue={type} className={selectClass}>
+          <option value="">Tipo: todos</option>
+          {enumOptions(PROPERTY_TYPE_LABELS).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.text}
+            </option>
+          ))}
+        </select>
+        <select name="purpose" defaultValue={purpose} className={selectClass}>
+          <option value="">Pretensão: todas</option>
+          {enumOptions(PROPERTY_PURPOSE_LABELS).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.text}
+            </option>
+          ))}
+        </select>
+        <select name="status" defaultValue={status} className={selectClass}>
+          <option value="">Status: todos</option>
+          {enumOptions(PROPERTY_STATUS_LABELS).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.text}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground"
+        >
+          Filtrar
+        </button>
+        {hasFilters && (
+          <Link href="/app/imoveis" className="text-sm text-slate-500 hover:text-brand">
+            Limpar
+          </Link>
+        )}
+      </form>
+
       {properties.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <p className="text-slate-600">Nenhum imóvel cadastrado ainda.</p>
-          <Link
-            href="/app/imoveis/novo"
-            className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground"
-          >
-            Cadastrar o primeiro imóvel
-          </Link>
+          <p className="text-slate-600">
+            {hasFilters
+              ? 'Nenhum imóvel encontrado com esses filtros.'
+              : 'Nenhum imóvel cadastrado ainda.'}
+          </p>
+          {!hasFilters && (
+            <Link
+              href="/app/imoveis/novo"
+              className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground"
+            >
+              Cadastrar o primeiro imóvel
+            </Link>
+          )}
         </div>
       ) : (
         <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -79,7 +158,9 @@ export default async function ImoveisPage() {
               {properties.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{p.title}</p>
+                    <Link href={`/app/imoveis/${p.id}`} className="font-medium text-brand hover:underline">
+                      {p.title}
+                    </Link>
                     {p.internalCode && <p className="text-xs text-slate-400">{p.internalCode}</p>}
                   </td>
                   <td className="px-4 py-3 text-slate-600">{label(PROPERTY_TYPE_LABELS, p.type)}</td>

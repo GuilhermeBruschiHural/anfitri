@@ -1,5 +1,24 @@
 # STATUS
 
+## 2026-06-10
+
+### Concluído
+- [feat/web] **CEP primeiro no cadastro de imóvel + autopreenchimento via ViaCEP** (logradouro/bairro/cidade/UF).
+- [feat/crm] **Detalhe + busca/filtros de imóveis**: `GET /api/properties/:id` (detalhe, multi-tenant) e filtros (`q`, `status`, `type`, `purpose`) na listagem; página `/app/imoveis/[id]` e barra de busca/filtros na lista (linhas linkam para o detalhe). e2e OK (criar → busca acha → detalhe renderiza).
+- [chore/seg] Chaves R2 movidas para o `.env` (estavam no `.env.example`, que é versionado) — sem vazamento (não commitado). Deps de upload instaladas (S3 SDK, sharp, @fastify/multipart).
+
+### Bloqueado
+- **Upload de fotos (R2)** — token retornou `AccessDenied`; aguardando recriação com *Object Read & Write* (ver INBOX). Resto do CRM não depende disso.
+
+### Próximo
+- Quando o token R2 for corrigido: endpoint de upload (Sharp → R2, servir via URL assinada) + uploader no detalhe.
+- Edição de imóvel (PATCH + reuso do formulário). Depois: onboarding + RBAC; Módulo 2 (Leads).
+
+### Métricas
+- Testes: **51** (4 db + 26 shared + 21 api). Build/typecheck/lint verdes.
+
+---
+
 ## 2026-06-09 (tarde)
 
 ### Concluído

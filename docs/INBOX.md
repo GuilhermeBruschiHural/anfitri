@@ -4,7 +4,7 @@
 
 ## Bloqueantes (alta prioridade)
 
-- (nenhum no momento)
+- [ ] **Token R2 com `AccessDenied`** — as chaves autenticam mas não têm permissão de escrita. Recriar o token em Cloudflare → R2 → *Manage API Tokens* com **Object Read & Write** e escopo no bucket `imobia-dev`; colar Access Key ID + Secret no `.env`. Bloqueia **só** o upload de fotos (resto do CRM segue). As 5 chaves já estão no `.env` (não no `.env.example`).
 
 ## Não bloqueantes
 

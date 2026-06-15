@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreatePropertyData } from '@imobia/shared';
 
-const { createMock, findManyMock } = vi.hoisted(() => ({
+const { createMock, findManyMock, findFirstMock } = vi.hoisted(() => ({
   createMock: vi.fn(),
   findManyMock: vi.fn(),
+  findFirstMock: vi.fn(),
 }));
 
 vi.mock('@imobia/database', () => ({
-  prisma: { property: { create: createMock, findMany: findManyMock } },
+  prisma: {
+    property: { create: createMock, findMany: findManyMock, findFirst: findFirstMock },
+  },
   Prisma: { JsonNull: 'JsonNull' },
 }));
 
@@ -39,6 +42,7 @@ describe('PropertyService', () => {
   beforeEach(() => {
     createMock.mockReset();
     findManyMock.mockReset();
+    findFirstMock.mockReset();
     service = new PropertyService();
   });
 
@@ -82,5 +86,40 @@ describe('PropertyService', () => {
     expect(rows[0]!.salePriceCents).toBe(18500000);
     expect(typeof rows[0]!.salePriceCents).toBe('number');
     expect(rows[0]!.rentPriceCents).toBeNull();
+  });
+
+  it('aplica filtros (busca textual + status) na listagem', async () => {
+    findManyMock.mockResolvedValue([]);
+    await service.list('org-1', { q: 'itaim', status: 'AVAILABLE' });
+    const where = (findManyMock.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
+    expect(where.organizationId).toBe('org-1');
+    expect(where.status).toBe('AVAILABLE');
+    expect(Array.isArray(where.OR)).toBe(true);
+  });
+
+  it('findOne retorna null quando não encontra', async () => {
+    findFirstMock.mockResolvedValue(null);
+    expect(await service.findOne('org-1', 'x')).toBeNull();
+  });
+
+  it('findOne mapeia BigInt para number no detalhe', async () => {
+    findFirstMock.mockResolvedValue({
+      id: 'p1',
+      title: 'Casa',
+      salePriceCents: BigInt(320000000),
+      rentPriceCents: null,
+      condoFeeCents: null,
+      iptuYearCents: BigInt(50000),
+      insuranceFireCents: null,
+      insuranceTenancyCents: null,
+      appraisedSaleCents: null,
+      appraisedRentCents: null,
+      photos: [],
+    });
+    const detail = await service.findOne('org-1', 'p1');
+    expect(detail?.salePriceCents).toBe(320000000);
+    expect(detail?.iptuYearCents).toBe(50000);
+    expect(detail?.rentPriceCents).toBeNull();
+    expect(typeof detail?.salePriceCents).toBe('number');
   });
 });
