@@ -13,11 +13,13 @@ const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
 
 const REDIRECT_TO = '/app';
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export type InviteContext = { email: string; organizationName: string; roleLabel: string };
+
+export function AuthForm({ mode, invite }: { mode: Mode; invite?: InviteContext }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(invite?.email ?? '');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +91,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
+      {mode === 'signup' && invite && (
+        <p className="rounded-lg border border-brand/30 bg-brand/5 px-3 py-2 text-sm text-slate-700">
+          Você foi convidado para <span className="font-semibold">{invite.organizationName}</span> como{' '}
+          <span className="font-semibold">{invite.roleLabel}</span>.
+        </p>
+      )}
+
       {mode === 'signup' && (
         <>
           <div>
@@ -106,20 +115,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
               placeholder="Ex.: Lucas Cardoso"
             />
           </div>
-          <div>
-            <label className={labelClass} htmlFor="company">
-              Imobiliária
-            </label>
-            <input
-              id="company"
-              type="text"
-              autoComplete="organization"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              className={inputClass}
-              placeholder="Nome da sua imobiliária"
-            />
-          </div>
+          {!invite && (
+            <div>
+              <label className={labelClass} htmlFor="company">
+                Imobiliária
+              </label>
+              <input
+                id="company"
+                type="text"
+                autoComplete="organization"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className={inputClass}
+                placeholder="Nome da sua imobiliária"
+              />
+            </div>
+          )}
         </>
       )}
 
@@ -132,6 +143,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           type="email"
           autoComplete="email"
           required
+          readOnly={Boolean(invite)}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputClass}

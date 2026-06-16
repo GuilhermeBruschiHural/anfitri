@@ -37,6 +37,13 @@ RBAC e onboarding **feitos**: `@Roles`/`RolesGuard` + `PATCH /api/organization` 
 ### BT-012 — Endurecer `trustProxy` em produção (média)
 O Fastify roda com `trustProxy: true`, então a chave de rate limit (e `req.ip`) vem do `X-Forwarded-For`. Atrás de **um** proxy confiável (Railway/Cloudflare) está OK, mas exposto direto um atacante poderia forjar o XFF e furar o limite por IP. Em prod, configurar `trustProxy` para confiar só no hop/IP do proxy conhecido (não `true` cego). Levantado na implementação do BT-011.
 
+### BT-014 — Verificação de e-mail no convite/signup (média)
+Com `requireEmailVerification: false`, o aceite de convite casa pelo e-mail no signup
+(ADR-0003). Um atacante que conheça um e-mail convidado poderia se cadastrar antes do
+convidado e assumir a vaga (com a role do convite). Mitigar ativando verificação de
+e-mail quando houver provedor (Resend) — exige credencial externa. Até lá, o risco é
+baixo (precisa adivinhar um e-mail convidado dentro da janela de 7 dias).
+
 ### BT-013 — Storage do throttler para multi-instância (baixa)
 `@nestjs/throttler` está com storage em memória: os limites são **por instância**. Em deploy com >1 réplica o limite efetivo multiplica pelo nº de instâncias. Quando escalar horizontalmente, trocar para storage compartilhado (Redis via `@nest-lab/throttler-storage-redis` ou similar). Levantado na implementação do BT-011.
 

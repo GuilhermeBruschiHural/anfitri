@@ -71,6 +71,7 @@ model Organization {
   auditLogs      AuditLog[]
   imports        ImportJob[]
   documents      Document[]
+  invitations    OrgInvitation[]
 
   @@index([slug])
   @@index([status])
@@ -121,6 +122,7 @@ model User {
   accounts       Account[]
   auditLogs      AuditLog[]
   documents      Document[]
+  sentInvitations OrgInvitation[] @relation("InvitedBy")
 
   @@index([organizationId])
   @@index([email])
@@ -131,6 +133,29 @@ enum UserRole {
   OWNER      // dono da imobiliária, vê tudo
   ADMIN      // gestor, vê tudo da org
   BROKER     // corretor, vê só leads dele
+}
+
+// Convite para um usuário entrar numa organização existente. O signup casa o
+// convite pendente pelo e-mail (ver auth.ts) e define a role do convite — em vez
+// de criar uma org nova. O `token` serve para o link de convite e a revogação.
+model OrgInvitation {
+  id              String    @id @default(cuid())
+  organizationId  String
+  email           String
+  role            UserRole  @default(BROKER)
+  token           String    @unique
+  invitedByUserId String?
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy       User?        @relation("InvitedBy", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([email])
+  @@index([token])
+  @@map("org_invitations")
 }
 
 model Session {

@@ -54,7 +54,24 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const u = user as { name?: string | null; companyName?: string | null };
+          const u = user as { email?: string | null; name?: string | null; companyName?: string | null };
+          const email = u.email?.toLowerCase().trim();
+
+          // Convite pendente para este e-mail? Entra na org existente com a role
+          // definida pelo convite (não cria uma org nova). O e-mail é a chave —
+          // só quem controla o e-mail convidado aceita o convite.
+          if (email) {
+            const invite = await prisma.orgInvitation.findFirst({
+              where: { email, acceptedAt: null, expiresAt: { gt: new Date() } },
+              orderBy: { createdAt: 'desc' },
+              select: { organizationId: true, role: true },
+            });
+            if (invite) {
+              return { data: { ...user, organizationId: invite.organizationId, role: invite.role } };
+            }
+          }
+
+          // Caso padrão: cria a Organização (imobiliária, plano TRIAL) e marca OWNER.
           const orgName = u.companyName?.trim() || u.name?.trim() || 'Minha Imobiliária';
           const slug = `${organizationSlug(orgName)}-${randomBytes(3).toString('hex')}`;
           const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
@@ -62,6 +79,28 @@ export const auth = betterAuth({
             data: { name: orgName, slug, plan: Plan.TRIAL, trialEndsAt },
           });
           return { data: { ...user, organizationId: org.id, role: UserRole.OWNER } };
+        },
+        after: async (user) => {
+          const u = user as { id: string; email?: string | null; organizationId?: string | null; role?: string | null };
+          const email = u.email?.toLowerCase().trim();
+          if (!u.organizationId || !email) return;
+
+          // Se entrou por convite, marca como aceito (single-use) e cria o perfil
+          // de corretor (Broker) quando a role for BROKER.
+          const invite = await prisma.orgInvitation.findFirst({
+            where: { email, organizationId: u.organizationId, acceptedAt: null },
+            orderBy: { createdAt: 'desc' },
+            select: { id: true },
+          });
+          if (!invite) return; // signup normal (OWNER), sem convite
+
+          await prisma.orgInvitation.update({
+            where: { id: invite.id },
+            data: { acceptedAt: new Date() },
+          });
+          if (u.role === UserRole.BROKER) {
+            await prisma.broker.create({ data: { userId: u.id, organizationId: u.organizationId } });
+          }
         },
       },
     },
