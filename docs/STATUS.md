@@ -7,15 +7,16 @@
 - [feat/crm] **Detalhe + busca/filtros de imóveis**: `GET /api/properties/:id` (detalhe, multi-tenant) e filtros (`q`, `status`, `type`, `purpose`) na listagem; página `/app/imoveis/[id]` e barra de busca/filtros na lista (linhas linkam para o detalhe). e2e OK (criar → busca acha → detalhe renderiza).
 - [chore/seg] Chaves R2 movidas para o `.env` (estavam no `.env.example`, que é versionado) — sem vazamento (não commitado).
 - [feat/crm] **Upload de fotos no R2** ponta a ponta: `POST/GET/DELETE /api/properties/:id/photos` (multipart + Sharp gerando webp + thumbnail; objetos privados servidos via URL assinada; multi-tenant). Galeria com upload/exclusão na página de detalhe. e2e real contra o bucket OK (upload→servir 200 webp→excluir→404; acesso cross-org→404). Revisão adversarial aplicada (cleanup de órfão no R2, transação no `order`, limite de pixels, logs, expiração 30min, upload paralelo no front).
+- [feat/crm] **Edição de imóvel**: `PATCH /api/properties/:id` (multi-tenant, reusa `createPropertySchema` — mantém a regra de publicação); `PropertyForm` refatorado (modos create/edit) + página `/app/imoveis/[id]/editar` que pré-preenche o formulário + botão "Editar" no detalhe. e2e OK (prefill → PATCH → detalhe reflete; publicar sem autorização → 400; cross-org → 404).
 
 ### Bloqueado
 - (nenhum)
 
 ### Próximo
-- Edição de imóvel (PATCH + reuso do formulário). Depois: onboarding + RBAC; rate limiting (BT-011); Módulo 2 (Leads).
+- Onboarding pós-signup (nomear a imobiliária) + RBAC nas rotas. Depois: rate limiting (BT-011); Módulo 2 (Leads/pipeline).
 
 ### Métricas
-- Testes: **59** (4 db + 26 shared + 29 api). Build/typecheck/lint verdes.
+- Testes: **61** (4 db + 26 shared + 31 api). Build/typecheck/lint verdes.
 
 ---
 

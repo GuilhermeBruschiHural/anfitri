@@ -21,7 +21,7 @@ import {
   brlToCents,
   createPropertySchema,
 } from '@imobia/shared';
-import { ApiError, apiPost } from '../lib/api';
+import { ApiError, apiPatch, apiPost } from '../lib/api';
 import { lookupCep } from '../lib/cep';
 import {
   CheckboxGroup,
@@ -44,6 +44,18 @@ type GroupState = {
   portals: string[];
 };
 
+export type PropertyFormInitial = {
+  text?: Record<string, string>;
+  flags?: Record<string, boolean>;
+  groups?: Partial<GroupState>;
+};
+
+type PropertyFormProps = {
+  mode?: 'create' | 'edit';
+  propertyId?: string;
+  initial?: PropertyFormInitial;
+};
+
 const enumOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 const listOptions = (list: readonly string[]) => list.map((v) => ({ value: v, label: v }));
@@ -61,10 +73,12 @@ const floatNum = (s?: string) => {
 };
 const money = (s?: string) => (s && s.trim() ? (brlToCents(s) ?? undefined) : undefined);
 
-export function PropertyForm() {
+export function PropertyForm({ mode = 'create', propertyId, initial }: PropertyFormProps = {}) {
   const router = useRouter();
-  const [t, setT] = useState<TextState>({ status: 'PROVISIONAL', state: 'PR', city: 'Londrina' });
-  const [flags, setFlags] = useState<FlagState>({ useTitleOnSite: true });
+  const [t, setT] = useState<TextState>(
+    initial?.text ?? { status: 'PROVISIONAL', state: 'PR', city: 'Londrina' },
+  );
+  const [flags, setFlags] = useState<FlagState>(initial?.flags ?? { useTitleOnSite: true });
   const [groups, setGroups] = useState<GroupState>({
     infrastructure: [],
     services: [],
@@ -72,6 +86,7 @@ export function PropertyForm() {
     closets: [],
     flooring: [],
     portals: [],
+    ...initial?.groups,
   });
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -192,8 +207,13 @@ export function PropertyForm() {
     }
     setSaving(true);
     try {
-      await apiPost('/api/properties', parsed.data);
-      router.push('/app/imoveis');
+      if (mode === 'edit' && propertyId) {
+        await apiPatch(`/api/properties/${propertyId}`, parsed.data);
+        router.push(`/app/imoveis/${propertyId}`);
+      } else {
+        await apiPost('/api/properties', parsed.data);
+        router.push('/app/imoveis');
+      }
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -459,7 +479,9 @@ export function PropertyForm() {
       <div className="flex items-center justify-end gap-3">
         <button
           type="button"
-          onClick={() => router.push('/app/imoveis')}
+          onClick={() =>
+            router.push(mode === 'edit' && propertyId ? `/app/imoveis/${propertyId}` : '/app/imoveis')
+          }
           className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
           Cancelar
@@ -469,7 +491,7 @@ export function PropertyForm() {
           disabled={saving}
           className="btn-glow rounded-lg bg-brand px-6 py-2.5 text-sm font-semibold text-brand-foreground disabled:opacity-60"
         >
-          {saving ? 'Salvando…' : 'Salvar imóvel'}
+          {saving ? 'Salvando…' : mode === 'edit' ? 'Salvar alterações' : 'Salvar imóvel'}
         </button>
       </div>
     </form>

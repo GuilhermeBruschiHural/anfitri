@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreatePropertyData } from '@imobia/shared';
 
-const { createMock, findManyMock, findFirstMock } = vi.hoisted(() => ({
+const { createMock, findManyMock, findFirstMock, updateMock } = vi.hoisted(() => ({
   createMock: vi.fn(),
   findManyMock: vi.fn(),
   findFirstMock: vi.fn(),
+  updateMock: vi.fn(),
 }));
 
 vi.mock('@imobia/database', () => ({
   prisma: {
-    property: { create: createMock, findMany: findManyMock, findFirst: findFirstMock },
+    property: {
+      create: createMock,
+      findMany: findManyMock,
+      findFirst: findFirstMock,
+      update: updateMock,
+    },
   },
   Prisma: { JsonNull: 'JsonNull' },
 }));
@@ -43,6 +49,7 @@ describe('PropertyService', () => {
     createMock.mockReset();
     findManyMock.mockReset();
     findFirstMock.mockReset();
+    updateMock.mockReset();
     service = new PropertyService();
   });
 
@@ -121,5 +128,29 @@ describe('PropertyService', () => {
     expect(detail?.iptuYearCents).toBe(50000);
     expect(detail?.rentPriceCents).toBeNull();
     expect(typeof detail?.salePriceCents).toBe('number');
+  });
+
+  it('update converte centavos e atualiza por id quando a org é dona', async () => {
+    findFirstMock.mockResolvedValue({ id: 'prop-1' });
+    updateMock.mockResolvedValue({ id: 'prop-1' });
+
+    const result = await service.update('org-1', 'prop-1', baseData);
+
+    expect(result).toEqual({ id: 'prop-1' });
+    const arg = updateMock.mock.calls[0]![0] as {
+      where: { id: string };
+      data: Record<string, unknown>;
+    };
+    expect(arg.where).toEqual({ id: 'prop-1' });
+    expect(arg.data.salePriceCents).toBe(BigInt(18500000));
+    // não sobrescreve organizationId nem source na edição
+    expect(arg.data.organizationId).toBeUndefined();
+    expect(arg.data.source).toBeUndefined();
+  });
+
+  it('update retorna null quando o imóvel não é da organização', async () => {
+    findFirstMock.mockResolvedValue(null);
+    expect(await service.update('org-1', 'prop-x', baseData)).toBeNull();
+    expect(updateMock).not.toHaveBeenCalled();
   });
 });

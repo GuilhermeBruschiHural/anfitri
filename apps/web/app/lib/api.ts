@@ -14,9 +14,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+async function send<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
-    method: 'POST',
+    method,
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -26,4 +26,12 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
     throw new ApiError(res.status, data.message ?? 'Erro ao salvar', data.issues);
   }
   return res.json() as Promise<T>;
+}
+
+export function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return send<T>('POST', path, body);
+}
+
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return send<T>('PATCH', path, body);
 }

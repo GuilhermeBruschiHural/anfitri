@@ -76,6 +76,53 @@ export class PropertyService {
     return created;
   }
 
+  /**
+   * Atualiza um imóvel (escopado na organização). O formulário de edição envia o
+   * objeto completo, então reusamos o mesmo contrato do create. `null` se o imóvel
+   * não existir/não pertencer à organização.
+   */
+  async update(
+    organizationId: string,
+    id: string,
+    data: CreatePropertyData,
+  ): Promise<{ id: string } | null> {
+    const owned = await prisma.property.findFirst({
+      where: { id, organizationId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!owned) return null;
+
+    const {
+      commissions,
+      salePriceCents,
+      rentPriceCents,
+      condoFeeCents,
+      iptuYearCents,
+      insuranceFireCents,
+      insuranceTenancyCents,
+      appraisedSaleCents,
+      appraisedRentCents,
+      ...rest
+    } = data;
+
+    await prisma.property.update({
+      where: { id },
+      data: {
+        ...rest,
+        salePriceCents: toBigInt(salePriceCents),
+        rentPriceCents: toBigInt(rentPriceCents),
+        condoFeeCents: toBigInt(condoFeeCents),
+        iptuYearCents: toBigInt(iptuYearCents),
+        insuranceFireCents: toBigInt(insuranceFireCents),
+        insuranceTenancyCents: toBigInt(insuranceTenancyCents),
+        appraisedSaleCents: toBigInt(appraisedSaleCents),
+        appraisedRentCents: toBigInt(appraisedRentCents),
+        commissions: commissions ? (commissions as Prisma.InputJsonValue) : undefined,
+      },
+    });
+    return { id };
+  }
+
   async list(organizationId: string, query: PropertyQuery = {}): Promise<PropertySummary[]> {
     const where: Prisma.PropertyWhereInput = { organizationId, deletedAt: null };
     if (query.status) where.status = query.status;

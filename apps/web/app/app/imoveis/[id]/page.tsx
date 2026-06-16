@@ -123,9 +123,17 @@ export default async function ImovelDetailPage({ params }: { params: Promise<{ i
             {p.internalCode ? ` · ${p.internalCode}` : ''}
           </p>
         </div>
-        <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand">
-          {label(PROPERTY_STATUS_LABELS, p.status)}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand">
+            {label(PROPERTY_STATUS_LABELS, p.status)}
+          </span>
+          <Link
+            href={`/app/imoveis/${p.id}/editar`}
+            className="rounded-lg border border-slate-200 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:border-brand/40 hover:text-brand"
+          >
+            Editar
+          </Link>
+        </div>
       </div>
 
       {/* Fotos (upload/listagem/exclusão via R2 + URLs assinadas) */}

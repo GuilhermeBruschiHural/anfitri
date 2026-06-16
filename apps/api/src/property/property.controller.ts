@@ -5,6 +5,7 @@ import {
   Get,
   NotFoundException,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -51,6 +52,18 @@ export class PropertyController {
       throw new NotFoundException('Imóvel não encontrado');
     }
     return property;
+  }
+
+  @Patch(':id')
+  async update(
+    @CurrentUser() user: SessionUser | undefined,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(createPropertySchema)) body: CreatePropertyData,
+  ): Promise<{ id: string }> {
+    const organizationId = requireOrg(user);
+    const result = await this.properties.update(organizationId, id, body);
+    if (!result) throw new NotFoundException('Imóvel não encontrado');
+    return result;
   }
 }
 
