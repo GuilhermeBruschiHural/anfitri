@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LEAD_STAGE_LABEL, LEAD_TEMPERATURE_LABEL } from '@imobia/shared';
+import { DocumentsPanel } from '../../../_components/documents-panel';
 import { LeadDeleteButton } from '../../../_components/lead-delete-button';
 import { LeadForm } from '../../../_components/lead-form';
 import { LeadStageSelect } from '../../../_components/lead-stage-select';
@@ -28,11 +29,13 @@ type Broker = { id: string; name: string };
 
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [lead, brokers] = await Promise.all([
+  const [lead, brokers, me] = await Promise.all([
     serverApiGet<Lead>(`/api/leads/${id}`),
     serverApiGet<Broker[]>('/api/organization/brokers'),
+    serverApiGet<{ user: { role: string } }>('/api/me'),
   ]);
   if (!lead) notFound();
+  const canManageDocs = me?.user.role === 'OWNER' || me?.user.role === 'ADMIN';
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -72,6 +75,10 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           value={lead.lastContactAt ? new Date(lead.lastContactAt).toLocaleString('pt-BR') : '—'}
         />
       </dl>
+
+      <div className="mt-6">
+        <DocumentsPanel leadId={lead.id} canManage={canManageDocs} />
+      </div>
 
       <h2 className="mt-8 font-display text-lg font-semibold text-slate-900">Editar lead</h2>
       <div className="mt-3">

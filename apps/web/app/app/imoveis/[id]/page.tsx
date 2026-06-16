@@ -11,6 +11,7 @@ import {
   STANDARD_LEVEL_LABELS,
   centsToBRL,
 } from '@imobia/shared';
+import { DocumentsPanel } from '../../../_components/documents-panel';
 import { PhotoGallery } from '../../../_components/photo-gallery';
 import { serverApiGet } from '../../../lib/api-server';
 
@@ -104,8 +105,12 @@ function Chips({ items }: { items: string[] }) {
 
 export default async function ImovelDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = await serverApiGet<Detail>(`/api/properties/${id}`);
+  const [p, me] = await Promise.all([
+    serverApiGet<Detail>(`/api/properties/${id}`),
+    serverApiGet<{ user: { role: string } }>('/api/me'),
+  ]);
   if (!p) notFound();
+  const canManageDocs = me?.user.role === 'OWNER' || me?.user.role === 'ADMIN';
 
   const fullAddress = [p.address, p.number, p.complement].filter(Boolean).join(', ');
 
@@ -201,6 +206,10 @@ export default async function ImovelDetailPage({ params }: { params: Promise<{ i
           <p className="whitespace-pre-line text-sm text-slate-700">{p.description}</p>
         </Card>
       )}
+
+      <div className="mt-4">
+        <DocumentsPanel propertyId={p.id} canManage={canManageDocs} />
+      </div>
     </div>
   );
 }

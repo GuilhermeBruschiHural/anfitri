@@ -8,7 +8,15 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20';
 
-export function DocumentUpload() {
+export function DocumentUpload({
+  propertyId,
+  leadId,
+  compact,
+}: {
+  propertyId?: string;
+  leadId?: string;
+  compact?: boolean;
+} = {}) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -39,6 +47,8 @@ export function DocumentUpload() {
       fd.append('title', title.trim());
       fd.append('category', category);
       if (description.trim()) fd.append('description', description.trim());
+      if (propertyId) fd.append('propertyId', propertyId);
+      if (leadId) fd.append('leadId', leadId);
       fd.append('file', file);
       const res = await fetch(`${API}/api/documents`, {
         method: 'POST',
@@ -64,7 +74,11 @@ export function DocumentUpload() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-glow rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground"
+        className={
+          compact
+            ? 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-brand/40 hover:text-brand'
+            : 'btn-glow rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground'
+        }
       >
         + Enviar documento
       </button>
