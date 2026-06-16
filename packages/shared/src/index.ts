@@ -9,5 +9,6 @@ export * from './constants/property';
 export * from './utils/phone';
 export * from './utils/money';
 export * from './validators/common';
+export * from './validators/organization';
 export * from './validators/property';
 export * from './types';

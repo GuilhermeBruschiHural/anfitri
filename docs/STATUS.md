@@ -1,5 +1,25 @@
 # STATUS
 
+## 2026-06-16
+
+### Concluído
+- [feat/auth] **RBAC nas rotas**: decorator `@Roles(...)` + `RolesGuard` (lê o `role` da sessão, roda após o `SessionGuard`, usa `Reflector`). Sem papéis exigidos → libera; papel fora da lista → 403. Cobertura unitária (4 testes).
+- [feat/api] **Módulo Organization**: `GET /api/organization` (qualquer membro lê a própria org) e `PATCH /api/organization` (somente OWNER/ADMIN; body validado por `updateOrganizationSchema` — nome, CNPJ, cor). `OrganizationService` (`get`/`update`, normaliza CNPJ ausente → null). Endpoints operam **exclusivamente** na org da sessão (sem id no path → isolamento estrutural). Testes de service (2).
+- [feat/shared] `updateOrganizationSchema` (Zod): nome obrigatório, CNPJ opcional normalizado p/ 14 dígitos, cor `#RRGGBB`.
+- [feat/web] **Onboarding + Configurações**: página `/app/configuracoes` (form de dados da imobiliária, somente-leitura p/ BROKER + card de Plano/Trial), banner de onboarding no painel quando a org não tem CNPJ, nome da org + nav "Configurações" no `AppShell`, layout busca a org e repassa o nome.
+- [test] e2e real (`scripts/e2e-org-rbac.sh`, 14/14): OWNER edita a própria org (200, CNPJ normalizado, persistido); org nova sem CNPJ (onboarding pendente); isolamento entre orgs (B só vê a própria, sem vazamento); BROKER → **403** no PATCH e **200** no GET.
+
+### Bloqueado
+- (nenhum)
+
+### Próximo
+- Rate limiting em endpoints públicos/auth (BT-011). Depois: Módulo 2 (Leads/pipeline) e Módulo 3 (Documentos).
+
+### Métricas
+- Testes: **67** (4 db + 26 shared + 37 api). Build/typecheck/lint verdes.
+
+---
+
 ## 2026-06-10
 
 ### Concluído

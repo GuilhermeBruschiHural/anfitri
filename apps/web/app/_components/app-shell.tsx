@@ -10,14 +10,24 @@ const NAV: { label: string; href: string; enabled: boolean }[] = [
   { label: 'Imóveis', href: '/app/imoveis', enabled: true },
   { label: 'Atendimentos', href: '/app/atendimentos', enabled: false },
   { label: 'Documentos', href: '/app/documentos', enabled: false },
+  { label: 'Configurações', href: '/app/configuracoes', enabled: true },
 ];
 
-export function AppShell({ user, children }: { user: ShellUser; children: ReactNode }) {
+export function AppShell({
+  user,
+  orgName,
+  children,
+}: {
+  user: ShellUser;
+  orgName?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex min-h-screen bg-slate-50">
       <aside className="hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 sm:flex">
         <div className="px-2">
           <Logo className="text-2xl" />
+          {orgName && <p className="mt-1 truncate text-xs text-slate-400">{orgName}</p>}
         </div>
         <nav className="mt-8 space-y-1">
           {NAV.map((item) =>

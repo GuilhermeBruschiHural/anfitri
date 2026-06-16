@@ -31,8 +31,8 @@ O `docs/functions.md` (spec do produto) traz um modelo de Imóvel **muito mais r
 ### BT-009 — Cookies de sessão cross-subdomain em produção (média)
 Em dev (web :3000 / api :3001, host `localhost`) o cookie de sessão é compartilhado entre as portas, então funciona. Em produção (ex.: `app.imobia.com.br` / `api.imobia.com.br`) o cookie host-only da API não chega ao app. Configurar `advanced.crossSubDomainCookies` (domain `.imobia.com.br`) no BetterAuth quando definir os domínios de prod, e revisar `SameSite`/`Secure`.
 
-### BT-010 — Onboarding e organizationId NOT NULL (média)
-`organizationId` em `users` ficou nullable para acomodar o fluxo do BetterAuth (o hook seta no signup). Avaliar reforçar a integridade (NOT NULL + invariante de app) e criar um fluxo de onboarding pós-signup para nomear/editar a imobiliária (hoje o nome vem do campo "Imobiliária" do signup ou cai em "Minha Imobiliária"). RBAC nas rotas do painel também pendente.
+### BT-010 — Onboarding e organizationId NOT NULL (parcialmente resolvido — 2026-06-16)
+RBAC e onboarding **feitos**: `@Roles`/`RolesGuard` + `PATCH /api/organization` (OWNER/ADMIN), página `/app/configuracoes` e banner de onboarding (nomear a imobiliária / preencher CNPJ). **Pendente:** reforçar a integridade de `organizationId` em `users` (hoje nullable p/ acomodar o hook do BetterAuth) — avaliar NOT NULL + invariante de app numa migration dedicada.
 
 ### BT-011 — Rate limiting em endpoints sensíveis (média)
 Auth (`/api/auth/*`), upload de fotos (`POST /api/properties/:id/photos`) e servir foto (`GET .../photos/:photoId`) não têm rate limiting (CLAUDE §4.8). Adicionar throttling transversal (ex.: `@nestjs/throttler`) — upload ~poucos/min por usuário, auth agressivo por IP. Levantado na revisão do upload de fotos.

@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AppShell } from '../_components/app-shell';
+import { serverApiGet } from '../lib/api-server';
 
 type Me = {
   id: string;
@@ -40,5 +41,10 @@ async function fetchMe(): Promise<Me | null> {
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await fetchMe();
   if (!user) redirect('/login');
-  return <AppShell user={user}>{children}</AppShell>;
+  const org = await serverApiGet<{ name: string }>('/api/organization');
+  return (
+    <AppShell user={user} orgName={org?.name}>
+      {children}
+    </AppShell>
+  );
 }
