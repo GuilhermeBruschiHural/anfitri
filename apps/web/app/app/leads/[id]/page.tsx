@@ -17,15 +17,21 @@ type Lead = {
   stage: string;
   temperature: string;
   source: string | null;
+  brokerId: string | null;
   brokerName: string | null;
   qualificationScore: number;
   createdAt: string;
   lastContactAt: string | null;
 };
 
+type Broker = { id: string; name: string };
+
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const lead = await serverApiGet<Lead>(`/api/leads/${id}`);
+  const [lead, brokers] = await Promise.all([
+    serverApiGet<Lead>(`/api/leads/${id}`),
+    serverApiGet<Broker[]>('/api/organization/brokers'),
+  ]);
   if (!lead) notFound();
 
   return (
@@ -72,6 +78,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         <LeadForm
           mode="edit"
           leadId={lead.id}
+          brokers={brokers ?? []}
           initial={{
             name: lead.name ?? '',
             phone: lead.phoneE164,
@@ -79,6 +86,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
             stage: lead.stage,
             temperature: lead.temperature,
             source: lead.source ?? '',
+            brokerId: lead.brokerId ?? '',
           }}
         />
       </div>

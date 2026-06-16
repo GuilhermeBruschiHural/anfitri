@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SessionGuard, type SessionUser } from '../auth/session.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import {
+  type BrokerOption,
   type InvitationView,
   InvitationService,
   type MemberView,
@@ -63,6 +64,12 @@ export class OrganizationController {
   @Get('members')
   members(@CurrentUser() user: SessionUser | undefined): Promise<MemberView[]> {
     return this.invitations.listMembers(requireOrg(user));
+  }
+
+  /** Corretores da organização para atribuição de leads (qualquer membro). */
+  @Get('brokers')
+  brokers(@CurrentUser() user: SessionUser | undefined): Promise<BrokerOption[]> {
+    return this.invitations.listBrokers(requireOrg(user));
   }
 
   /** Convites pendentes — OWNER/ADMIN. */

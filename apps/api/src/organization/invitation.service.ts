@@ -21,6 +21,9 @@ export type MemberView = {
   role: UserRole;
 };
 
+/** Corretor para seleção/atribuição de leads (id = Broker.id, não User.id). */
+export type BrokerOption = { id: string; name: string };
+
 /** Dados públicos de um convite (consultado pela tela de signup, sem sessão). */
 export type PublicInvitation = {
   email: string;
@@ -80,6 +83,16 @@ export class InvitationService {
       orderBy: { createdAt: 'asc' },
       select: { id: true, name: true, email: true, role: true },
     });
+  }
+
+  /** Corretores (perfis Broker) da organização, para atribuição de leads. */
+  async listBrokers(organizationId: string): Promise<BrokerOption[]> {
+    const rows = await prisma.broker.findMany({
+      where: { organizationId },
+      select: { id: true, user: { select: { name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((b) => ({ id: b.id, name: b.user.name }));
   }
 
   /** Consulta pública por token (tela de signup). Nunca vaza a organização inteira. */

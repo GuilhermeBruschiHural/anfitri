@@ -34,14 +34,25 @@ export default async function LeadsPage({
 }) {
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q : '';
-  const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+  const brokerId = typeof sp.brokerId === 'string' ? sp.brokerId : '';
 
-  const leads = (await serverApiGet<LeadRow[]>(`/api/leads${qs}`)) ?? [];
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (brokerId) params.set('brokerId', brokerId);
+  const query = params.toString();
+
+  const [leads, brokers] = await Promise.all([
+    serverApiGet<LeadRow[]>(`/api/leads${query ? `?${query}` : ''}`),
+    serverApiGet<{ id: string; name: string }[]>('/api/organization/brokers'),
+  ]);
+  const leadList = leads ?? [];
+  const brokerList = brokers ?? [];
   const byStage = new Map<string, LeadRow[]>(LEAD_STAGES.map((s) => [s.value, []]));
-  for (const lead of leads) {
+  for (const lead of leadList) {
     const bucket = byStage.get(lead.stage);
     if (bucket) bucket.push(lead);
   }
+  const hasFilters = Boolean(q || brokerId);
 
   return (
     <div>
@@ -49,18 +60,38 @@ export default async function LeadsPage({
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900">Pipeline</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {leads.length} {leads.length === 1 ? 'lead' : 'leads'} no funil
-            {q ? ' (filtrado)' : ''}.
+            {leadList.length} {leadList.length === 1 ? 'lead' : 'leads'} no funil
+            {hasFilters ? ' (filtrado)' : ''}.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <form method="get">
+        <div className="flex flex-wrap items-center gap-2">
+          <form method="get" className="flex items-center gap-2">
             <input
               name="q"
               defaultValue={q}
               placeholder="Buscar nome, e-mail, telefone…"
-              className="min-w-[220px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
+            {brokerList.length > 0 && (
+              <select
+                name="brokerId"
+                defaultValue={brokerId}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand"
+              >
+                <option value="">Corretor: todos</option>
+                {brokerList.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="submit"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground"
+            >
+              Filtrar
+            </button>
           </form>
           <LeadImport />
           <Link
@@ -72,12 +103,12 @@ export default async function LeadsPage({
         </div>
       </div>
 
-      {leads.length === 0 ? (
+      {leadList.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <p className="text-slate-600">
-            {q ? 'Nenhum lead encontrado com essa busca.' : 'Nenhum lead no pipeline ainda.'}
+            {hasFilters ? 'Nenhum lead encontrado com esses filtros.' : 'Nenhum lead no pipeline ainda.'}
           </p>
-          {!q && (
+          {!hasFilters && (
             <Link
               href="/app/leads/novo"
               className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground"

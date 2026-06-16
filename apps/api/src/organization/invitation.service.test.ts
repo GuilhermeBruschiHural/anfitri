@@ -10,11 +10,13 @@ const m = vi.hoisted(() => ({
   invFindMany: vi.fn(),
   invCreate: vi.fn(),
   invDeleteMany: vi.fn(),
+  brokerFindMany: vi.fn(),
 }));
 
 vi.mock('@imobia/database', () => ({
   prisma: {
     user: { findUnique: m.userFindUnique, findMany: m.userFindMany },
+    broker: { findMany: m.brokerFindMany },
     orgInvitation: {
       findFirst: m.invFindFirst,
       findUnique: m.invFindUnique,
@@ -117,5 +119,14 @@ describe('InvitationService', () => {
   it('getByToken: token inexistente → BadRequest', async () => {
     m.invFindUnique.mockResolvedValue(null);
     await expect(service.getByToken('nope')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('listBrokers achata user.name e filtra pela org', async () => {
+    m.brokerFindMany.mockResolvedValue([{ id: 'brk-1', user: { name: 'Ana' } }]);
+    const res = await service.listBrokers('org-1');
+    expect(m.brokerFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org-1' } }),
+    );
+    expect(res).toEqual([{ id: 'brk-1', name: 'Ana' }]);
   });
 });

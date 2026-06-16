@@ -3,6 +3,7 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/crm] **Atribuição de leads a corretor**: `GET /api/organization/brokers` (lista perfis Broker da org); seletor de corretor no formulário de lead (criar/editar) e filtro "por corretor" no pipeline. Reusa a validação anti cross-tenant já existente no LeadService. Testes: 1 (service) + e2e `scripts/e2e-lead-assign.sh` 8/8 (atribuir, refletir nome, filtrar, corretor de outra org → 400).
 - [feat/auth][seg] **Equipe multi-usuário via convite (ADR-0003)**: model `OrgInvitation` + migration. O signup passa a casar convite pendente **pelo e-mail** (entra na org existente com a role do convite; senão cria org/OWNER como antes); `after`-hook marca aceito (single-use) e cria perfil `Broker` quando BROKER. API OWNER/ADMIN: criar/listar/revogar convites + listar membros + `GET /api/invitations/:token` público (tela de signup). Web: `/app/equipe` (membros, convidar com link copiável, revogar) e signup lê `?invite=token` (trava e-mail, mostra org). Testes: 8 (service) + **e2e de segurança `scripts/e2e-team.sh` 23/23** (join sem escalonar role, não cria org nova, single-use, expirado não junta, não-convidado vira OWNER próprio, RBAC 403, revogação cross-org 404). Hardening BT-014 (verificação de e-mail) registrado.
 - [feat/crm] **Importação de leads via CSV** (§3.1 "base própria"): `POST /api/leads/import` (multipart) com parser CSV (papaparse), cabeçalhos pt-BR (nome/telefone/email/origem), telefone normalizado p/ E.164, dedupe no arquivo + no banco, limite 5000 linhas, resumo `{imported, skipped, errors[]}`. Botão "Importar CSV" no pipeline com feedback do resultado. Testes: 3 (service) + e2e `scripts/e2e-lead-import.sh` 8/8.
 - [feat/bi] **Dashboard de Visão Geral (BI básico — §6)**: `GET /api/dashboard` (agregações multi-tenant: imóveis por status/pretensão, funil de leads por estágio, fechados + taxa de conversão, leads arquivados, top origens, total de documentos). Painel `/app` reformulado com cartões de indicadores, funil de conversão visual, carteira por status e origem dos leads. Testes: 2 (service) + e2e `scripts/e2e-dashboard.sh` 14/14 (zerado → popula 2 leads/1 WON/1 doc → agregados batem).
@@ -29,10 +30,10 @@
 - (nenhum)
 
 ### Próximo
-- **Atribuição de leads a corretor na UI** (agora há Brokers): seletor de corretor no lead + filtro "meus leads". Depois: vínculo de documentos a imóvel/lead na UI; importação de imóveis (CSV). Camada de IA (Módulo 5) bloqueada por chaves externas (Anthropic/Meta) + validação de prompts (§2.3); textos legais e verificação de e-mail (BT-014) dependem de você/Resend.
+- Vínculo de documentos a imóvel/lead na UI (API já suporta); importação de imóveis (CSV); refino do RBAC de corretor ("vê só os próprios leads"). Camada de IA (Módulo 5) bloqueada por chaves externas (Anthropic/Meta) + validação de prompts (§2.3); textos legais, verificação de e-mail (BT-014) e domínio dependem de você/serviços externos.
 
 ### Métricas
-- Testes: **113** (2 db + 41 shared + 70 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 12 rotas web protegidas. 3 migrations aplicadas hoje. 3 ADRs.
+- Testes: **114** (2 db + 41 shared + 71 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 12 rotas web protegidas. 3 migrations aplicadas hoje. 3 ADRs.
 
 ---
 

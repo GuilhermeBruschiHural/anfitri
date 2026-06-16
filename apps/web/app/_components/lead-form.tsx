@@ -19,6 +19,7 @@ type LeadFormValues = {
   stage: string;
   temperature: string;
   source: string;
+  brokerId: string;
 };
 
 const EMPTY: LeadFormValues = {
@@ -28,6 +29,7 @@ const EMPTY: LeadFormValues = {
   stage: 'NEW',
   temperature: 'COLD',
   source: '',
+  brokerId: '',
 };
 
 const stageOptions = LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }));
@@ -38,10 +40,12 @@ export function LeadForm({
   mode,
   leadId,
   initial,
+  brokers = [],
 }: {
   mode: 'create' | 'edit';
   leadId?: string;
   initial?: Partial<LeadFormValues>;
+  brokers?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [values, setValues] = useState<LeadFormValues>({ ...EMPTY, ...initial });
@@ -62,6 +66,7 @@ export function LeadForm({
       stage: values.stage,
       temperature: values.temperature,
       source: values.source,
+      brokerId: values.brokerId,
     };
     const schema = mode === 'create' ? createLeadSchema : updateLeadSchema;
     const parsed = schema.safeParse(payload);
@@ -128,6 +133,16 @@ export function LeadForm({
               options={tempOptions}
             />
           </Field>
+          {brokers.length > 0 && (
+            <Field label="Corretor responsável">
+              <SelectInput
+                value={values.brokerId}
+                onChange={(v) => set('brokerId', v)}
+                options={brokers.map((b) => ({ value: b.id, label: b.name }))}
+                placeholder="Não atribuído"
+              />
+            </Field>
+          )}
         </div>
       </section>
 
