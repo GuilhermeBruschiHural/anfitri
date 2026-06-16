@@ -3,6 +3,7 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/api][seg] **Rate limiting (BT-011)** em duas camadas: `@fastify/rate-limit` (`global:false`) na ponte de auth `/api/auth/*` (20/min por IP, anti brute-force, 429 com mensagem PT) — a rota roda fora do Nest; e `@nestjs/throttler` (guard global, default 200/min por IP) nos controllers Nest, com `@Throttle` apertando o upload de fotos (30/min) e `@SkipThrottle` isentando `/health`. Teste de integração (`app.throttler.test.ts`) + e2e (`scripts/e2e-rate-limit.sh`, 7/7: fluxo normal não bloqueado; health isento; auth dispara 429). Follow-ups registrados: BT-012 (endurecer `trustProxy` em prod) e BT-013 (storage do throttler p/ multi-instância).
 - [feat/auth] **RBAC nas rotas**: decorator `@Roles(...)` + `RolesGuard` (lê o `role` da sessão, roda após o `SessionGuard`, usa `Reflector`). Sem papéis exigidos → libera; papel fora da lista → 403. Cobertura unitária (4 testes).
 - [feat/api] **Módulo Organization**: `GET /api/organization` (qualquer membro lê a própria org) e `PATCH /api/organization` (somente OWNER/ADMIN; body validado por `updateOrganizationSchema` — nome, CNPJ, cor). `OrganizationService` (`get`/`update`, normaliza CNPJ ausente → null). Endpoints operam **exclusivamente** na org da sessão (sem id no path → isolamento estrutural). Testes de service (2).
 - [feat/shared] `updateOrganizationSchema` (Zod): nome obrigatório, CNPJ opcional normalizado p/ 14 dígitos, cor `#RRGGBB`.
@@ -13,10 +14,10 @@
 - (nenhum)
 
 ### Próximo
-- Rate limiting em endpoints públicos/auth (BT-011). Depois: Módulo 2 (Leads/pipeline) e Módulo 3 (Documentos).
+- Módulo 2 (Leads/pipeline) — CRM de atendimento. Depois: Módulo 3 (Documentos).
 
 ### Métricas
-- Testes: **67** (4 db + 26 shared + 37 api). Build/typecheck/lint verdes.
+- Testes: **68** (4 db + 26 shared + 40 api; 2 skip). Build/typecheck/lint verdes.
 
 ---
 

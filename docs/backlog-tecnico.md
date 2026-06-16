@@ -34,9 +34,13 @@ Em dev (web :3000 / api :3001, host `localhost`) o cookie de sessão é comparti
 ### BT-010 — Onboarding e organizationId NOT NULL (parcialmente resolvido — 2026-06-16)
 RBAC e onboarding **feitos**: `@Roles`/`RolesGuard` + `PATCH /api/organization` (OWNER/ADMIN), página `/app/configuracoes` e banner de onboarding (nomear a imobiliária / preencher CNPJ). **Pendente:** reforçar a integridade de `organizationId` em `users` (hoje nullable p/ acomodar o hook do BetterAuth) — avaliar NOT NULL + invariante de app numa migration dedicada.
 
-### BT-011 — Rate limiting em endpoints sensíveis (média)
-Auth (`/api/auth/*`), upload de fotos (`POST /api/properties/:id/photos`) e servir foto (`GET .../photos/:photoId`) não têm rate limiting (CLAUDE §4.8). Adicionar throttling transversal (ex.: `@nestjs/throttler`) — upload ~poucos/min por usuário, auth agressivo por IP. Levantado na revisão do upload de fotos.
+### BT-012 — Endurecer `trustProxy` em produção (média)
+O Fastify roda com `trustProxy: true`, então a chave de rate limit (e `req.ip`) vem do `X-Forwarded-For`. Atrás de **um** proxy confiável (Railway/Cloudflare) está OK, mas exposto direto um atacante poderia forjar o XFF e furar o limite por IP. Em prod, configurar `trustProxy` para confiar só no hop/IP do proxy conhecido (não `true` cego). Levantado na implementação do BT-011.
+
+### BT-013 — Storage do throttler para multi-instância (baixa)
+`@nestjs/throttler` está com storage em memória: os limites são **por instância**. Em deploy com >1 réplica o limite efetivo multiplica pelo nº de instâncias. Quando escalar horizontalmente, trocar para storage compartilhado (Redis via `@nest-lab/throttler-storage-redis` ou similar). Levantado na implementação do BT-011.
 
 ## Resolvido
 
-(vazio)
+### BT-011 — Rate limiting em endpoints sensíveis (resolvido — 2026-06-16)
+Implementado em duas camadas: **@fastify/rate-limit** (`global: false`) na ponte de auth `/api/auth/*` (20/min por IP, anti brute-force, 429 com mensagem PT) — necessário porque essa rota roda fora do Nest; e **@nestjs/throttler** (`APP_GUARD` global, default 200/min por IP) nos controllers Nest, com `@Throttle` apertando o upload de fotos para 30/min e `@SkipThrottle` isentando `/health`. Testes: integração do throttler (`app.throttler.test.ts`) + e2e (`scripts/e2e-rate-limit.sh`, 7/7). Follow-ups: BT-012 (trustProxy) e BT-013 (storage multi-instância).

@@ -14,6 +14,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard, type SessionUser } from '../auth/session.guard';
@@ -24,6 +25,8 @@ import { PhotoService } from './photo.service';
 export class PhotoController {
   constructor(private readonly photos: PhotoService) {}
 
+  // Upload é a operação mais pesada (Sharp + I/O no R2): aperta para 30/min por IP.
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
   @Post()
   async upload(
     @CurrentUser() user: SessionUser | undefined,

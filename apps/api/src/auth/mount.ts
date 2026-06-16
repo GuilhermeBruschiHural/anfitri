@@ -16,6 +16,9 @@ export function registerAuthHandler(app: NestFastifyApplication, apiUrl: string)
   fastify.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
+    // Anti brute-force: login/signup/reset são o endpoint público mais sensível.
+    // 20 req/min por IP (@fastify/rate-limit é registrado com global:false em main.ts).
+    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
     handler: async (request: FastifyRequest, reply: FastifyReply) => {
       const webRequest = new Request(new URL(request.url, apiUrl), {
         method: request.method,

@@ -1,6 +1,9 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { HealthService, type LivenessReport, type ReadinessReport } from './health.service';
 
+// Health checks são chamados com frequência por monitoramento/load balancer.
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

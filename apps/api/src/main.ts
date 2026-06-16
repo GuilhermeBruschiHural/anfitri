@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -21,6 +22,18 @@ async function bootstrap(): Promise<void> {
 
   // Upload multipart (fotos de imóveis) — limite de 10 MB, 1 arquivo por request.
   await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+
+  // Rate limiting na camada Fastify (CLAUDE §4.8). `global: false`: só limita rotas
+  // que ativam via `config.rateLimit` — hoje a ponte de auth (/api/auth/*, ver mount.ts),
+  // que roda fora do Nest e por isso escapa do @nestjs/throttler. Chave por IP (trustProxy).
+  await app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Muitas requisições. Aguarde alguns instantes e tente novamente.',
+    }),
+  });
 
   // CORS restritivo: allowlist de origins, nunca "*". `credentials` é obrigatório
   // para os cookies de sessão do BetterAuth (cross-origin web -> api).

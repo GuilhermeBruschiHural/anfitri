@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
@@ -6,6 +8,17 @@ import { OrganizationModule } from './organization/organization.module';
 import { PropertyModule } from './property/property.module';
 
 @Module({
-  imports: [ConfigModule, HealthModule, AuthModule, PropertyModule, OrganizationModule],
+  imports: [
+    // Rate limiting nos controllers Nest (CLAUDE §4.8). A ponte do BetterAuth
+    // (/api/auth/*) roda fora do Nest e é limitada por @fastify/rate-limit (ver main.ts).
+    // Default folgado por IP; rotas sensíveis apertam via @Throttle (ex.: upload de fotos).
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 200 }]),
+    ConfigModule,
+    HealthModule,
+    AuthModule,
+    PropertyModule,
+    OrganizationModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
