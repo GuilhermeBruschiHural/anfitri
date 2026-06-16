@@ -20,8 +20,9 @@ async function bootstrap(): Promise<void> {
   // Headers de segurança (CLAUDE.md §4.8).
   await app.register(helmet);
 
-  // Upload multipart (fotos de imóveis) — limite de 10 MB, 1 arquivo por request.
-  await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+  // Upload multipart (fotos e documentos) — teto de 20 MB, 1 arquivo por request.
+  // Cada serviço impõe seu próprio limite no app (fotos 10 MB, documentos 20 MB).
+  await app.register(multipart, { limits: { fileSize: 20 * 1024 * 1024, files: 1 } });
 
   // Rate limiting na camada Fastify (CLAUDE §4.8). `global: false`: só limita rotas
   // que ativam via `config.rateLimit` — hoje a ponte de auth (/api/auth/*, ver mount.ts),

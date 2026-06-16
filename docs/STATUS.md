@@ -3,6 +3,13 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/crm][seg] **Módulo 3 — Documentos (acervo central)** ponta a ponta (ADR-0002):
+  - Schema: model `Document` + enum `DocumentCategory` + back-relations + migration aditiva `add_documents_module`.
+  - `@imobia/shared`: categorias (incl. `IDENTITY` sensível), MIME allowlist, limite 20 MB + validadores `createDocumentSchema`/`updateDocumentSchema`/`documentQuerySchema`.
+  - API `DocumentModule`: `POST` (upload R2, OWNER/ADMIN), `GET`/`GET :id`/`GET :id/download` (qualquer membro — corretor leitura), `PATCH`/`DELETE` (OWNER/ADMIN). Multi-tenant; vínculos imóvel/lead validados na org; remoção = soft delete + apaga objeto no R2.
+  - Web: `/app/documentos` (acervo com upload, busca/filtro por categoria, download, exclusão); nav "Documentos" e card do painel habilitados.
+  - Testes: 9 (service, com R2 mockado) + 6 (validador); e2e `scripts/e2e-documents.sh` 18/18 (upload/download real no R2, RBAC corretor=leitura/403 em escrita, isolamento entre orgs, validações, soft delete).
+  - LGPD: política de retenção/acesso/auditoria de documentos sensíveis registrada como item **não-bloqueante** no INBOX (`pending-validation/2026-06-16-01`).
 - [feat/crm] **Módulo 2 — Leads/Pipeline (CRUD + funil)** ponta a ponta:
   - `@imobia/shared`: constantes de estágio do funil (reconciliando o enum granular do schema com os nomes do `functions.md §3.3`), temperaturas, origens + `createLeadSchema`/`updateLeadSchema`/`moveLeadStageSchema`/`leadQuerySchema` (Zod, telefone normalizado p/ E.164).
   - API `LeadModule`: `POST/GET /api/leads`, `GET/PATCH/DELETE /api/leads/:id`, `PATCH /api/leads/:id/stage` (multi-tenant; soft delete; telefone duplicado → 409; corretor cross-tenant → 400; `lastContactAt` no move).
@@ -19,10 +26,10 @@
 - (nenhum)
 
 ### Próximo
-- Módulo 3 (Documentos) — acervo central por imóvel/cliente (corretor: somente leitura). Em paralelo: gestão de corretores (Broker) para habilitar atribuição de leads; importação de leads (CSV/portais).
+- Gestão de corretores (Broker) — habilita atribuição de leads e vínculo de documentos a corretor. Depois: importação de leads/imóveis (CSV/portais); vínculo de documentos a imóvel/lead na UI. Camada de IA (Módulo 5) depende das chaves externas (Anthropic/Meta) e validação de prompts (§2.3).
 
 ### Métricas
-- Testes: **85** (4 db + 35 shared + 48 api; 2 skip). Build/typecheck/lint verdes. 8 rotas web protegidas + Kanban.
+- Testes: **100** (2 db + 41 shared + 57 api; 2 skip). Build/typecheck/lint verdes. 11 rotas web protegidas (Kanban + acervo). 2 migrations aplicadas hoje.
 
 ---
 

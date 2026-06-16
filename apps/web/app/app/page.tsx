@@ -4,15 +4,11 @@ import { serverApiGet } from '../lib/api-server';
 
 export const metadata: Metadata = { title: 'Painel — ImobIA' };
 
-const CARDS = [
-  {
-    title: 'Imóveis',
-    desc: 'Cadastre e gerencie sua carteira de imóveis.',
-    href: '/app/imoveis',
-  },
+const CARDS: { title: string; desc: string; href: string | null }[] = [
+  { title: 'Imóveis', desc: 'Cadastre e gerencie sua carteira de imóveis.', href: '/app/imoveis' },
   { title: 'Atendimentos', desc: 'Pipeline de leads com a IA atendendo 24/7.', href: '/app/leads' },
-  { title: 'Documentos', desc: 'Acervo central por imóvel e por cliente.', href: null },
-] as const;
+  { title: 'Documentos', desc: 'Acervo central por imóvel e por cliente.', href: '/app/documentos' },
+];
 
 export default async function AppHome() {
   const org = await serverApiGet<{ name: string; cnpj: string | null }>('/api/organization');

@@ -70,7 +70,8 @@ model Organization {
   whatsappAccounts WhatsappAccount[]
   auditLogs      AuditLog[]
   imports        ImportJob[]
-  
+  documents      Document[]
+
   @@index([slug])
   @@index([status])
   @@map("organizations")
@@ -119,6 +120,7 @@ model User {
   sessions       Session[]
   accounts       Account[]
   auditLogs      AuditLog[]
+  documents      Document[]
 
   @@index([organizationId])
   @@index([email])
@@ -382,6 +384,7 @@ model Property {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   leads          LeadInterest[]
   visits         Visit[]
+  documents      Document[]
   importJob      ImportJob? @relation(fields: [importJobId], references: [id])
 
   @@index([organizationId, status])
@@ -516,7 +519,8 @@ model Lead {
   conversations  Conversation[]
   visits         Visit[]
   interests      LeadInterest[]
-  
+  documents      Document[]
+
   @@unique([organizationId, phoneE164])
   @@index([organizationId, stage])
   @@index([organizationId, brokerId])
@@ -569,6 +573,61 @@ enum InterestLevel {
   CLICKED       // lead pediu detalhes
   REQUESTED_VISIT
   REJECTED
+}
+
+// ============================================================================
+// DOCUMENTOS (Módulo 3) — acervo central por imóvel/cliente
+//
+// Arquivos ficam no R2 (objetos privados, servidos via URL assinada). Pode
+// conter dados pessoais sensíveis (RG/CPF) -> categoria IDENTITY sinaliza isso
+// para a política de retenção/manuseio LGPD (ver docs/pending-validation).
+// ============================================================================
+
+model Document {
+  id             String   @id @default(cuid())
+  organizationId String
+
+  // Classificação
+  category       DocumentCategory @default(OTHER)
+  title          String
+  description    String?
+
+  // Vínculos opcionais (por imóvel e/ou por cliente/lead)
+  propertyId     String?
+  leadId         String?
+
+  // Arquivo no R2 (privado)
+  fileKey        String   // chave do objeto no bucket
+  fileName       String   // nome original do arquivo
+  mimeType       String
+  sizeBytes      Int
+
+  // Auditoria (LGPD)
+  uploadedByUserId String?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  property       Property?    @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  lead           Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  uploadedBy     User?        @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, category])
+  @@index([organizationId, propertyId])
+  @@index([organizationId, leadId])
+  @@map("documents")
+}
+
+enum DocumentCategory {
+  CONTRACT      // contrato
+  DEED          // matrícula / escritura
+  IDENTITY      // RG / CPF (dado pessoal sensível)
+  PROOF         // comprovantes (renda, residência)
+  PROPERTY_DOC  // documentos do imóvel (IPTU, planta, condomínio)
+  MARKETING     // material de divulgação
+  OTHER
 }
 
 // ============================================================================

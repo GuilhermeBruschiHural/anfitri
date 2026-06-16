@@ -9,7 +9,7 @@ const NAV: { label: string; href: string; enabled: boolean }[] = [
   { label: 'Visão geral', href: '/app', enabled: true },
   { label: 'Imóveis', href: '/app/imoveis', enabled: true },
   { label: 'Atendimentos', href: '/app/leads', enabled: true },
-  { label: 'Documentos', href: '/app/documentos', enabled: false },
+  { label: 'Documentos', href: '/app/documentos', enabled: true },
   { label: 'Configurações', href: '/app/configuracoes', enabled: true },
 ];
 
