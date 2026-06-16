@@ -57,6 +57,14 @@ const flatten = (row: LeadRow): LeadSummary => {
   return { ...rest, brokerName: broker?.user?.name ?? null };
 };
 
+/**
+ * Filtro de visibilidade por corretor. `undefined` = sem restrição (OWNER/ADMIN).
+ * Qualquer outro valor restringe ao corretor (BROKER vê só os próprios leads);
+ * um valor que não casa com nenhum lead (ex.: corretor sem perfil) zera a visão.
+ */
+const scopeWhere = (restrictBrokerId?: string): Prisma.LeadWhereInput =>
+  restrictBrokerId == null ? {} : { brokerId: restrictBrokerId };
+
 @Injectable()
 export class LeadService {
   async create(organizationId: string, data: CreateLeadData): Promise<{ id: string }> {
@@ -75,9 +83,10 @@ export class LeadService {
     organizationId: string,
     id: string,
     data: UpdateLeadData,
+    restrictBrokerId?: string,
   ): Promise<{ id: string } | null> {
     const owned = await prisma.lead.findFirst({
-      where: { id, organizationId, deletedAt: null },
+      where: { id, organizationId, deletedAt: null, ...scopeWhere(restrictBrokerId) },
       select: { id: true },
     });
     if (!owned) return null;
@@ -95,9 +104,10 @@ export class LeadService {
     organizationId: string,
     id: string,
     stage: LeadStage,
+    restrictBrokerId?: string,
   ): Promise<{ id: string; stage: LeadStage } | null> {
     const owned = await prisma.lead.findFirst({
-      where: { id, organizationId, deletedAt: null },
+      where: { id, organizationId, deletedAt: null, ...scopeWhere(restrictBrokerId) },
       select: { id: true },
     });
     if (!owned) return null;
@@ -105,11 +115,20 @@ export class LeadService {
     return { id, stage };
   }
 
-  async list(organizationId: string, query: LeadQuery = {}): Promise<LeadSummary[]> {
-    const where: Prisma.LeadWhereInput = { organizationId, deletedAt: null };
+  async list(
+    organizationId: string,
+    query: LeadQuery = {},
+    restrictBrokerId?: string,
+  ): Promise<LeadSummary[]> {
+    const where: Prisma.LeadWhereInput = {
+      organizationId,
+      deletedAt: null,
+      ...scopeWhere(restrictBrokerId),
+    };
     if (query.stage) where.stage = query.stage;
     if (query.temperature) where.temperature = query.temperature;
-    if (query.brokerId) where.brokerId = query.brokerId;
+    // O filtro por corretor da query só vale para quem não está restrito (OWNER/ADMIN).
+    if (query.brokerId && restrictBrokerId == null) where.brokerId = query.brokerId;
     if (query.q) {
       where.OR = [
         { name: { contains: query.q, mode: 'insensitive' } },
@@ -126,18 +145,28 @@ export class LeadService {
     return rows.map(flatten);
   }
 
-  async findOne(organizationId: string, id: string): Promise<LeadSummary | null> {
+  async findOne(
+    organizationId: string,
+    id: string,
+    restrictBrokerId?: string,
+  ): Promise<LeadSummary | null> {
     const row = await prisma.lead.findFirst({
-      where: { id, organizationId, deletedAt: null },
+      where: { id, organizationId, deletedAt: null, ...scopeWhere(restrictBrokerId) },
       select: SUMMARY_SELECT,
     });
     return row ? flatten(row) : null;
   }
 
+  /** Resolve o Broker.id do usuário (para escopar a visibilidade de leads). */
+  async brokerIdForUser(userId: string): Promise<string | null> {
+    const broker = await prisma.broker.findUnique({ where: { userId }, select: { id: true } });
+    return broker?.id ?? null;
+  }
+
   /** Soft delete (mantém histórico — LGPD/auditoria). `false` se não encontrado. */
-  async remove(organizationId: string, id: string): Promise<boolean> {
+  async remove(organizationId: string, id: string, restrictBrokerId?: string): Promise<boolean> {
     const owned = await prisma.lead.findFirst({
-      where: { id, organizationId, deletedAt: null },
+      where: { id, organizationId, deletedAt: null, ...scopeWhere(restrictBrokerId) },
       select: { id: true },
     });
     if (!owned) return false;

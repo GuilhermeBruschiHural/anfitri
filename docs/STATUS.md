@@ -3,6 +3,7 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/crm][seg] **RBAC de corretor no pipeline (§1.3 "vê só leads dele")**: `LeadService` escopa list/findOne/update/moveStage/remove por `Broker.id` quando o papel é BROKER (OWNER/ADMIN veem tudo); corretor sem perfil enxerga vazio (sentinela). Lead criado por corretor entra na carteira dele (auto-atribuição). Filtro `brokerId` da query é ignorado para quem está restrito. Testes: 4 (service) + e2e `scripts/e2e-lead-scope.sh` 12/12 (B1 só vê o seu, 404 nos alheios/sem-dono, OWNER vê todos, broker não altera alheio).
 - [feat/crm] **Atribuição de leads a corretor**: `GET /api/organization/brokers` (lista perfis Broker da org); seletor de corretor no formulário de lead (criar/editar) e filtro "por corretor" no pipeline. Reusa a validação anti cross-tenant já existente no LeadService. Testes: 1 (service) + e2e `scripts/e2e-lead-assign.sh` 8/8 (atribuir, refletir nome, filtrar, corretor de outra org → 400).
 - [feat/auth][seg] **Equipe multi-usuário via convite (ADR-0003)**: model `OrgInvitation` + migration. O signup passa a casar convite pendente **pelo e-mail** (entra na org existente com a role do convite; senão cria org/OWNER como antes); `after`-hook marca aceito (single-use) e cria perfil `Broker` quando BROKER. API OWNER/ADMIN: criar/listar/revogar convites + listar membros + `GET /api/invitations/:token` público (tela de signup). Web: `/app/equipe` (membros, convidar com link copiável, revogar) e signup lê `?invite=token` (trava e-mail, mostra org). Testes: 8 (service) + **e2e de segurança `scripts/e2e-team.sh` 23/23** (join sem escalonar role, não cria org nova, single-use, expirado não junta, não-convidado vira OWNER próprio, RBAC 403, revogação cross-org 404). Hardening BT-014 (verificação de e-mail) registrado.
 - [feat/crm] **Importação de leads via CSV** (§3.1 "base própria"): `POST /api/leads/import` (multipart) com parser CSV (papaparse), cabeçalhos pt-BR (nome/telefone/email/origem), telefone normalizado p/ E.164, dedupe no arquivo + no banco, limite 5000 linhas, resumo `{imported, skipped, errors[]}`. Botão "Importar CSV" no pipeline com feedback do resultado. Testes: 3 (service) + e2e `scripts/e2e-lead-import.sh` 8/8.
@@ -30,10 +31,10 @@
 - (nenhum)
 
 ### Próximo
-- Vínculo de documentos a imóvel/lead na UI (API já suporta); importação de imóveis (CSV); refino do RBAC de corretor ("vê só os próprios leads"). Camada de IA (Módulo 5) bloqueada por chaves externas (Anthropic/Meta) + validação de prompts (§2.3); textos legais, verificação de e-mail (BT-014) e domínio dependem de você/serviços externos.
+- Vínculo de documentos a imóvel/lead na UI (API já suporta); importação de imóveis (CSV). Camada de IA (Módulo 5) bloqueada por chaves externas (Anthropic/Meta) + validação de prompts (§2.3); textos legais, verificação de e-mail (BT-014) e domínio dependem de você/serviços externos. Nota: dashboard de BI segue org-level para todos os papéis (gestor) — pode-se escopar por corretor no futuro.
 
 ### Métricas
-- Testes: **114** (2 db + 41 shared + 71 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 12 rotas web protegidas. 3 migrations aplicadas hoje. 3 ADRs.
+- Testes: **118** (2 db + 41 shared + 75 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 12 rotas web protegidas. 3 migrations. 3 ADRs.
 
 ---
 

@@ -17,6 +17,7 @@ const m = vi.hoisted(() => {
     create: vi.fn(),
     update: vi.fn(),
     brokerFindFirst: vi.fn(),
+    brokerFindUnique: vi.fn(),
     FakeKnownRequestError,
   };
 });
@@ -24,7 +25,7 @@ const m = vi.hoisted(() => {
 vi.mock('@imobia/database', () => ({
   prisma: {
     lead: { findFirst: m.findFirst, findMany: m.findMany, create: m.create, update: m.update },
-    broker: { findFirst: m.brokerFindFirst },
+    broker: { findFirst: m.brokerFindFirst, findUnique: m.brokerFindUnique },
   },
   Prisma: { PrismaClientKnownRequestError: m.FakeKnownRequestError },
   // o validador compartilhado (createLeadSchema) usa esses enums via z.nativeEnum
@@ -61,6 +62,7 @@ describe('LeadService', () => {
     m.create.mockReset();
     m.update.mockReset();
     m.brokerFindFirst.mockReset();
+    m.brokerFindUnique.mockReset();
     service = new LeadService();
   });
 
@@ -128,6 +130,37 @@ describe('LeadService', () => {
     m.findFirst.mockResolvedValue(null);
     const res = await service.update('org-1', 'lead-x', {} as UpdateLeadData);
     expect(res).toBeNull();
+  });
+
+  describe('escopo por corretor', () => {
+    it('list restrito injeta brokerId no where', async () => {
+      m.findMany.mockResolvedValue([]);
+      await service.list('org-1', {}, 'brk-1');
+      const where = m.findMany.mock.calls[0]![0].where as Record<string, unknown>;
+      expect(where.brokerId).toBe('brk-1');
+    });
+
+    it('list restrito ignora o filtro brokerId da query (não dá para ver outro corretor)', async () => {
+      m.findMany.mockResolvedValue([]);
+      await service.list('org-1', { brokerId: 'outro' as never }, 'brk-1');
+      const where = m.findMany.mock.calls[0]![0].where as Record<string, unknown>;
+      expect(where.brokerId).toBe('brk-1');
+    });
+
+    it('findOne restrito a corretor não acha lead de outro → null', async () => {
+      m.findFirst.mockResolvedValue(null);
+      const res = await service.findOne('org-1', 'lead-x', 'brk-1');
+      const where = m.findFirst.mock.calls[0]![0].where as Record<string, unknown>;
+      expect(where.brokerId).toBe('brk-1');
+      expect(res).toBeNull();
+    });
+
+    it('brokerIdForUser resolve o Broker.id do usuário', async () => {
+      m.brokerFindUnique.mockResolvedValue({ id: 'brk-9' });
+      expect(await service.brokerIdForUser('user-1')).toBe('brk-9');
+      m.brokerFindUnique.mockResolvedValue(null);
+      expect(await service.brokerIdForUser('user-2')).toBeNull();
+    });
   });
 
   describe('importCsv', () => {

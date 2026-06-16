@@ -38,11 +38,17 @@ export class LeadController {
   constructor(private readonly leads: LeadService) {}
 
   @Post()
-  create(
+  async create(
     @CurrentUser() user: SessionUser | undefined,
     @Body(new ZodValidationPipe(createLeadSchema)) body: CreateLeadData,
   ): Promise<{ id: string }> {
-    return this.leads.create(requireOrg(user), body);
+    const organizationId = requireOrg(user);
+    // Corretor cria leads já atribuídos a si (para constarem na sua carteira).
+    if (user?.role === 'BROKER') {
+      const brokerId = await this.leads.brokerIdForUser(user.id);
+      if (brokerId) body = { ...body, brokerId };
+    }
+    return this.leads.create(organizationId, body);
   }
 
   // Importação em massa via CSV (multipart, campo "file").
@@ -59,11 +65,11 @@ export class LeadController {
   }
 
   @Get()
-  list(
+  async list(
     @CurrentUser() user: SessionUser | undefined,
     @Query(new ZodValidationPipe(leadQuerySchema)) query: LeadQuery,
   ): Promise<LeadSummary[]> {
-    return this.leads.list(requireOrg(user), query);
+    return this.leads.list(requireOrg(user), query, await this.scopeFor(user));
   }
 
   @Get(':id')
@@ -71,7 +77,7 @@ export class LeadController {
     @CurrentUser() user: SessionUser | undefined,
     @Param('id') id: string,
   ): Promise<LeadSummary> {
-    const lead = await this.leads.findOne(requireOrg(user), id);
+    const lead = await this.leads.findOne(requireOrg(user), id, await this.scopeFor(user));
     if (!lead) throw new NotFoundException('Lead não encontrado');
     return lead;
   }
@@ -82,7 +88,7 @@ export class LeadController {
     @Param('id') id: string,
     @Body(new ZodValidationPipe(updateLeadSchema)) body: UpdateLeadData,
   ): Promise<{ id: string }> {
-    const result = await this.leads.update(requireOrg(user), id, body);
+    const result = await this.leads.update(requireOrg(user), id, body, await this.scopeFor(user));
     if (!result) throw new NotFoundException('Lead não encontrado');
     return result;
   }
@@ -93,7 +99,12 @@ export class LeadController {
     @Param('id') id: string,
     @Body(new ZodValidationPipe(moveLeadStageSchema)) body: MoveLeadStageData,
   ): Promise<{ id: string; stage: string }> {
-    const result = await this.leads.moveStage(requireOrg(user), id, body.stage);
+    const result = await this.leads.moveStage(
+      requireOrg(user),
+      id,
+      body.stage,
+      await this.scopeFor(user),
+    );
     if (!result) throw new NotFoundException('Lead não encontrado');
     return result;
   }
@@ -104,8 +115,18 @@ export class LeadController {
     @CurrentUser() user: SessionUser | undefined,
     @Param('id') id: string,
   ): Promise<void> {
-    const ok = await this.leads.remove(requireOrg(user), id);
+    const ok = await this.leads.remove(requireOrg(user), id, await this.scopeFor(user));
     if (!ok) throw new NotFoundException('Lead não encontrado');
+  }
+
+  /**
+   * Escopo de visibilidade do ator: OWNER/ADMIN veem tudo (`undefined`); BROKER
+   * vê só os próprios leads (seu Broker.id, ou um sentinela que zera a visão se
+   * ainda não tiver perfil de corretor).
+   */
+  private async scopeFor(user: SessionUser | undefined): Promise<string | undefined> {
+    if (user?.role !== 'BROKER') return undefined;
+    return (await this.leads.brokerIdForUser(user.id)) ?? '__no_broker__';
   }
 }
 
