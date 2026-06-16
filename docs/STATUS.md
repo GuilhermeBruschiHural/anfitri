@@ -3,6 +3,7 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/bi] **Dashboard de Visão Geral (BI básico — §6)**: `GET /api/dashboard` (agregações multi-tenant: imóveis por status/pretensão, funil de leads por estágio, fechados + taxa de conversão, leads arquivados, top origens, total de documentos). Painel `/app` reformulado com cartões de indicadores, funil de conversão visual, carteira por status e origem dos leads. Testes: 2 (service) + e2e `scripts/e2e-dashboard.sh` 14/14 (zerado → popula 2 leads/1 WON/1 doc → agregados batem).
 - [feat/crm][seg] **Módulo 3 — Documentos (acervo central)** ponta a ponta (ADR-0002):
   - Schema: model `Document` + enum `DocumentCategory` + back-relations + migration aditiva `add_documents_module`.
   - `@imobia/shared`: categorias (incl. `IDENTITY` sensível), MIME allowlist, limite 20 MB + validadores `createDocumentSchema`/`updateDocumentSchema`/`documentQuerySchema`.
@@ -29,7 +30,7 @@
 - Gestão de corretores (Broker) — habilita atribuição de leads e vínculo de documentos a corretor. Depois: importação de leads/imóveis (CSV/portais); vínculo de documentos a imóvel/lead na UI. Camada de IA (Módulo 5) depende das chaves externas (Anthropic/Meta) e validação de prompts (§2.3).
 
 ### Métricas
-- Testes: **100** (2 db + 41 shared + 57 api; 2 skip). Build/typecheck/lint verdes. 11 rotas web protegidas (Kanban + acervo). 2 migrations aplicadas hoje.
+- Testes: **102** (2 db + 41 shared + 59 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 11 rotas web protegidas. 2 migrations aplicadas hoje.
 
 ---
 
