@@ -3,6 +3,11 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/crm] **Módulo 2 — Leads/Pipeline (CRUD + funil)** ponta a ponta:
+  - `@imobia/shared`: constantes de estágio do funil (reconciliando o enum granular do schema com os nomes do `functions.md §3.3`), temperaturas, origens + `createLeadSchema`/`updateLeadSchema`/`moveLeadStageSchema`/`leadQuerySchema` (Zod, telefone normalizado p/ E.164).
+  - API `LeadModule`: `POST/GET /api/leads`, `GET/PATCH/DELETE /api/leads/:id`, `PATCH /api/leads/:id/stage` (multi-tenant; soft delete; telefone duplicado → 409; corretor cross-tenant → 400; `lastContactAt` no move).
+  - Web: **Kanban do pipeline** (`/app/leads`, colunas por estágio, busca, mover estágio inline), criar (`/app/leads/novo`), detalhe + edição + exclusão (`/app/leads/[id]`). Nav "Atendimentos" e card do painel passam a apontar para o pipeline.
+  - Testes: 8 (service) + 9 (validador shared); e2e `scripts/e2e-leads.sh` 19/19 (CRUD, move stage, isolamento entre orgs, duplicado 409, inválido 400, soft delete).
 - [feat/api][seg] **Rate limiting (BT-011)** em duas camadas: `@fastify/rate-limit` (`global:false`) na ponte de auth `/api/auth/*` (20/min por IP, anti brute-force, 429 com mensagem PT) — a rota roda fora do Nest; e `@nestjs/throttler` (guard global, default 200/min por IP) nos controllers Nest, com `@Throttle` apertando o upload de fotos (30/min) e `@SkipThrottle` isentando `/health`. Teste de integração (`app.throttler.test.ts`) + e2e (`scripts/e2e-rate-limit.sh`, 7/7: fluxo normal não bloqueado; health isento; auth dispara 429). Follow-ups registrados: BT-012 (endurecer `trustProxy` em prod) e BT-013 (storage do throttler p/ multi-instância).
 - [feat/auth] **RBAC nas rotas**: decorator `@Roles(...)` + `RolesGuard` (lê o `role` da sessão, roda após o `SessionGuard`, usa `Reflector`). Sem papéis exigidos → libera; papel fora da lista → 403. Cobertura unitária (4 testes).
 - [feat/api] **Módulo Organization**: `GET /api/organization` (qualquer membro lê a própria org) e `PATCH /api/organization` (somente OWNER/ADMIN; body validado por `updateOrganizationSchema` — nome, CNPJ, cor). `OrganizationService` (`get`/`update`, normaliza CNPJ ausente → null). Endpoints operam **exclusivamente** na org da sessão (sem id no path → isolamento estrutural). Testes de service (2).
@@ -14,10 +19,10 @@
 - (nenhum)
 
 ### Próximo
-- Módulo 2 (Leads/pipeline) — CRM de atendimento. Depois: Módulo 3 (Documentos).
+- Módulo 3 (Documentos) — acervo central por imóvel/cliente (corretor: somente leitura). Em paralelo: gestão de corretores (Broker) para habilitar atribuição de leads; importação de leads (CSV/portais).
 
 ### Métricas
-- Testes: **68** (4 db + 26 shared + 40 api; 2 skip). Build/typecheck/lint verdes.
+- Testes: **85** (4 db + 35 shared + 48 api; 2 skip). Build/typecheck/lint verdes. 8 rotas web protegidas + Kanban.
 
 ---
 

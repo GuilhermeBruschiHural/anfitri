@@ -35,3 +35,11 @@ export function apiPost<T>(path: string, body: unknown): Promise<T> {
 export function apiPatch<T>(path: string, body: unknown): Promise<T> {
   return send<T>('PATCH', path, body);
 }
+
+export async function apiDelete(path: string): Promise<void> {
+  const res = await fetch(`${API_URL}${path}`, { method: 'DELETE', credentials: 'include' });
+  if (!res.ok && res.status !== 204) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(res.status, data.message ?? 'Erro ao excluir');
+  }
+}

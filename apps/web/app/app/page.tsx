@@ -10,7 +10,7 @@ const CARDS = [
     desc: 'Cadastre e gerencie sua carteira de imóveis.',
     href: '/app/imoveis',
   },
-  { title: 'Atendimentos', desc: 'Pipeline de leads com a IA atendendo 24/7.', href: null },
+  { title: 'Atendimentos', desc: 'Pipeline de leads com a IA atendendo 24/7.', href: '/app/leads' },
   { title: 'Documentos', desc: 'Acervo central por imóvel e por cliente.', href: null },
 ] as const;
 
