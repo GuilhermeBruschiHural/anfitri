@@ -1,3 +1,11 @@
+/** Resultado de uma importação de leads via CSV. */
+export type LeadImportSummary = {
+  imported: number;
+  /** Linhas puladas por telefone duplicado (já existente na org ou repetido no arquivo). */
+  skipped: number;
+  errors: { line: number; reason: string }[];
+};
+
 /** Contrato do Dashboard de Visão Geral (BI básico — docs/functions.md §6). */
 export type DashboardOverview = {
   properties: {

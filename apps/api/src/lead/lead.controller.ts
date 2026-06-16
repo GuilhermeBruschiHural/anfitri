@@ -1,4 +1,6 @@
+import '@fastify/multipart';
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,10 +12,12 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
   type CreateLeadData,
+  type LeadImportSummary,
   type LeadQuery,
   type MoveLeadStageData,
   type UpdateLeadData,
@@ -22,6 +26,7 @@ import {
   moveLeadStageSchema,
   updateLeadSchema,
 } from '@imobia/shared';
+import type { FastifyRequest } from 'fastify';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard, type SessionUser } from '../auth/session.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -38,6 +43,19 @@ export class LeadController {
     @Body(new ZodValidationPipe(createLeadSchema)) body: CreateLeadData,
   ): Promise<{ id: string }> {
     return this.leads.create(requireOrg(user), body);
+  }
+
+  // Importação em massa via CSV (multipart, campo "file").
+  @Post('import')
+  async importCsv(
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: FastifyRequest,
+  ): Promise<LeadImportSummary> {
+    const organizationId = requireOrg(user);
+    const file = await req.file();
+    if (!file) throw new BadRequestException('Envie um arquivo CSV no campo "file".');
+    const buffer = await file.toBuffer();
+    return this.leads.importCsv(organizationId, buffer.toString('utf-8'));
   }
 
   @Get()

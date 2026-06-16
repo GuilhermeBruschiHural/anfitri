@@ -1,6 +1,35 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { type LeadStage, Prisma, prisma } from '@imobia/database';
-import type { CreateLeadData, LeadQuery, UpdateLeadData } from '@imobia/shared';
+import {
+  type CreateLeadData,
+  type LeadImportSummary,
+  type LeadQuery,
+  type UpdateLeadData,
+  createLeadSchema,
+} from '@imobia/shared';
+import Papa from 'papaparse';
+
+/** Mapeia cabeçalhos amigáveis (pt-BR) do CSV para os campos do lead. */
+const CSV_HEADER_MAP: Record<string, keyof CreateLeadData> = {
+  nome: 'name',
+  name: 'name',
+  telefone: 'phone',
+  celular: 'phone',
+  whatsapp: 'phone',
+  phone: 'phone',
+  email: 'email',
+  'e-mail': 'email',
+  origem: 'source',
+  fonte: 'source',
+  source: 'source',
+};
+
+const normalizeHeader = (h: string): string =>
+  h
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
 
 const SUMMARY_SELECT = {
   id: true,
@@ -114,6 +143,64 @@ export class LeadService {
     if (!owned) return false;
     await prisma.lead.update({ where: { id }, data: { deletedAt: new Date() } });
     return true;
+  }
+
+  /**
+   * Importa leads de um CSV (cabeçalhos pt-BR aceitos). Valida cada linha, pula
+   * telefones duplicados (na org ou repetidos no arquivo) e reporta os erros por
+   * linha. Síncrono — adequado a arquivos de até alguns milhares de contatos.
+   */
+  async importCsv(organizationId: string, csv: string): Promise<LeadImportSummary> {
+    const parsed = Papa.parse<Record<string, string>>(csv, {
+      header: true,
+      skipEmptyLines: 'greedy',
+      transformHeader: (h) => CSV_HEADER_MAP[normalizeHeader(h)] ?? `__ignore_${h}`,
+    });
+
+    const rows = parsed.data;
+    const fields = parsed.meta.fields ?? [];
+    if (!fields.includes('phone')) {
+      throw new BadRequestException('O CSV precisa de uma coluna de telefone (ex.: "telefone").');
+    }
+    if (rows.length === 0) throw new BadRequestException('CSV sem linhas de dados.');
+    if (rows.length > 5000) throw new BadRequestException('Limite de 5000 linhas por importação.');
+
+    const summary: LeadImportSummary = { imported: 0, skipped: 0, errors: [] };
+    const seen = new Set<string>();
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const line = i + 2; // +1 cabeçalho, +1 base-1
+      const raw = rows[i]!;
+      const result = createLeadSchema.safeParse({
+        name: raw.name,
+        email: raw.email,
+        phone: raw.phone,
+        source: raw.source,
+      });
+      if (!result.success) {
+        summary.errors.push({ line, reason: result.error.issues[0]?.message ?? 'linha inválida' });
+        continue;
+      }
+      if (seen.has(result.data.phoneE164)) {
+        summary.skipped += 1;
+        continue;
+      }
+      seen.add(result.data.phoneE164);
+      try {
+        await prisma.lead.create({
+          data: { ...result.data, organizationId },
+          select: { id: true },
+        });
+        summary.imported += 1;
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          summary.skipped += 1;
+        } else {
+          summary.errors.push({ line, reason: 'falha ao salvar' });
+        }
+      }
+    }
+    return summary;
   }
 
   /** Garante que o corretor atribuído pertence à mesma organização (anti cross-tenant). */

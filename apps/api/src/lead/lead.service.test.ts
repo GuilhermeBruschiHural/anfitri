@@ -27,6 +27,20 @@ vi.mock('@imobia/database', () => ({
     broker: { findFirst: m.brokerFindFirst },
   },
   Prisma: { PrismaClientKnownRequestError: m.FakeKnownRequestError },
+  // o validador compartilhado (createLeadSchema) usa esses enums via z.nativeEnum
+  LeadStage: {
+    NEW: 'NEW',
+    CONTACTED: 'CONTACTED',
+    QUALIFIED: 'QUALIFIED',
+    PROPOSAL: 'PROPOSAL',
+    VISIT_SCHEDULED: 'VISIT_SCHEDULED',
+    VISIT_DONE: 'VISIT_DONE',
+    NEGOTIATING: 'NEGOTIATING',
+    WON: 'WON',
+    LOST: 'LOST',
+    COLD: 'COLD',
+  },
+  LeadTemperature: { COLD: 'COLD', WARM: 'WARM', HOT: 'HOT' },
 }));
 
 import { LeadService } from './lead.service';
@@ -114,5 +128,31 @@ describe('LeadService', () => {
     m.findFirst.mockResolvedValue(null);
     const res = await service.update('org-1', 'lead-x', {} as UpdateLeadData);
     expect(res).toBeNull();
+  });
+
+  describe('importCsv', () => {
+    it('importa válidos, pula duplicado no arquivo e reporta inválidos', async () => {
+      m.create.mockResolvedValue({ id: 'x' });
+      const csv =
+        'nome,telefone,email\nJoao,11999990000,joao@x.com\nMaria,123,maria@x.com\nJoao2,11999990000,j2@x.com\n';
+      const res = await service.importCsv('org-1', csv);
+      expect(res.imported).toBe(1);
+      expect(res.skipped).toBe(1); // 2ª ocorrência do mesmo telefone no arquivo
+      expect(res.errors).toHaveLength(1); // telefone "123" inválido
+      expect(res.errors[0]!.line).toBe(3);
+    });
+
+    it('pula telefone já existente no banco (P2002)', async () => {
+      m.create.mockRejectedValue(new m.FakeKnownRequestError('P2002'));
+      const res = await service.importCsv('org-1', 'telefone\n11999990000\n');
+      expect(res.imported).toBe(0);
+      expect(res.skipped).toBe(1);
+    });
+
+    it('rejeita CSV sem coluna de telefone', async () => {
+      await expect(service.importCsv('org-1', 'nome,email\nJoao,j@x.com\n')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
   });
 });

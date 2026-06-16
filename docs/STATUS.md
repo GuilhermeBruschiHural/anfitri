@@ -3,6 +3,7 @@
 ## 2026-06-16
 
 ### Concluído
+- [feat/crm] **Importação de leads via CSV** (§3.1 "base própria"): `POST /api/leads/import` (multipart) com parser CSV (papaparse), cabeçalhos pt-BR (nome/telefone/email/origem), telefone normalizado p/ E.164, dedupe no arquivo + no banco, limite 5000 linhas, resumo `{imported, skipped, errors[]}`. Botão "Importar CSV" no pipeline com feedback do resultado. Testes: 3 (service) + e2e `scripts/e2e-lead-import.sh` 8/8.
 - [feat/bi] **Dashboard de Visão Geral (BI básico — §6)**: `GET /api/dashboard` (agregações multi-tenant: imóveis por status/pretensão, funil de leads por estágio, fechados + taxa de conversão, leads arquivados, top origens, total de documentos). Painel `/app` reformulado com cartões de indicadores, funil de conversão visual, carteira por status e origem dos leads. Testes: 2 (service) + e2e `scripts/e2e-dashboard.sh` 14/14 (zerado → popula 2 leads/1 WON/1 doc → agregados batem).
 - [feat/crm][seg] **Módulo 3 — Documentos (acervo central)** ponta a ponta (ADR-0002):
   - Schema: model `Document` + enum `DocumentCategory` + back-relations + migration aditiva `add_documents_module`.
@@ -27,10 +28,10 @@
 - (nenhum)
 
 ### Próximo
-- Gestão de corretores (Broker) — habilita atribuição de leads e vínculo de documentos a corretor. Depois: importação de leads/imóveis (CSV/portais); vínculo de documentos a imóvel/lead na UI. Camada de IA (Módulo 5) depende das chaves externas (Anthropic/Meta) e validação de prompts (§2.3).
+- **Gestão de equipe/corretores (convite por token)** — keystone multi-usuário; toca o core do auth (signup), então será feito com cuidado + e2e de segurança (não escalar role, não entrar em org alheia). Habilita atribuição de leads e RBAC de corretor. Depois: vínculo de documentos a imóvel/lead na UI; importação de imóveis. Camada de IA (Módulo 5) bloqueada por chaves externas (Anthropic/Meta) + validação de prompts (§2.3).
 
 ### Métricas
-- Testes: **102** (2 db + 41 shared + 59 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 11 rotas web protegidas. 2 migrations aplicadas hoje.
+- Testes: **105** (2 db + 41 shared + 62 api; 2 skip). Build/typecheck/lint verdes. Painel `/app` com BI + 11 rotas web protegidas. 2 migrations aplicadas hoje.
 
 ---
 
