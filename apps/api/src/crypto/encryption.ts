@@ -13,6 +13,7 @@ import { createDecipheriv, createCipheriv, createHash, randomBytes } from 'node:
  */
 const ALGO = 'aes-256-gcm';
 const IV_BYTES = 12;
+const TAG_BYTES = 16;
 const PREFIX = 'v1';
 
 function deriveKey(secret: string): Buffer {
@@ -40,9 +41,16 @@ export function decryptSecret(payload: string, secret: string): string {
     throw new Error('Formato de dado criptografado inválido');
   }
   const [, ivB64, tagB64, ctB64] = parts;
+  const iv = Buffer.from(ivB64!, 'base64');
+  const authTag = Buffer.from(tagB64!, 'base64');
+  // Fixa os tamanhos de IV (96b) e authTag (128b): o GCM aceita tags truncados
+  // (4/8/... bytes), o que reduziria a integridade a ~2^32 — rejeitamos antes.
+  if (iv.length !== IV_BYTES || authTag.length !== TAG_BYTES) {
+    throw new Error('Formato de dado criptografado inválido');
+  }
   const key = deriveKey(secret);
-  const decipher = createDecipheriv(ALGO, key, Buffer.from(ivB64!, 'base64'));
-  decipher.setAuthTag(Buffer.from(tagB64!, 'base64'));
+  const decipher = createDecipheriv(ALGO, key, iv, { authTagLength: TAG_BYTES });
+  decipher.setAuthTag(authTag);
   return Buffer.concat([
     decipher.update(Buffer.from(ctB64!, 'base64')),
     decipher.final(),

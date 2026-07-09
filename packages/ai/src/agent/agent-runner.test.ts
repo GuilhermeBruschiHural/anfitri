@@ -120,6 +120,23 @@ describe('runAgent', () => {
     });
     expect(res.iterations).toBe(3);
     expect(res.toolCalls).toHaveLength(3);
+    // ao estourar o teto ainda em tool_use, devolve fallback (nunca vazio)
+    expect(res.text).toMatch(/confirmar essa informação/i);
+  });
+
+  it('preserva texto de iterações anteriores se a rodada final não trouxer texto', async () => {
+    const tool: AgentTool = { name: 'x', description: 'x', inputSchema: {}, async execute() { return 'ok'; } };
+    const provider = new MockLlmProvider([
+      // 1ª rodada: já diz algo E pede a tool
+      { stopReason: 'tool_use', content: [
+        { type: 'text', text: 'Boa pergunta! Deixa eu buscar.' },
+        { type: 'tool_use', id: 't', name: 'x', input: {} },
+      ], usage: { inputTokens: 10, outputTokens: 10 } },
+      // 2ª rodada: só tool_use, sem texto (não deve apagar o texto anterior)
+      mockToolUse('t2', 'x', {}),
+    ]);
+    const res = await runAgent({ provider, system: 's', messages: userMsg('x'), tools: [tool], ctx, maxIterations: 2 });
+    expect(res.text).toBe('Boa pergunta! Deixa eu buscar.');
   });
 
   it('refusal retorna mensagem segura e encerra', async () => {

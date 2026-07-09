@@ -1,8 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { type MessageType, prisma } from '@imobia/database';
+import { type MessageType, type WhatsappStatus, prisma } from '@imobia/database';
 import { maskPhoneE164, onlyDigits } from '@imobia/shared';
 import type { InboundMessage } from '@imobia/whatsapp';
 import { ConversationService } from '../conversation/conversation.service';
+
+// Contas realmente inativas: descartamos a mensagem (a org não deve mais receber).
+// PENDING (onboarding) e RATE_LIMITED (limite de ENVIO, não de recebimento)
+// continuam recebendo — descartá-las perderia leads permanentemente.
+const INACTIVE_STATUSES: WhatsappStatus[] = ['BANNED', 'DISCONNECTED'];
 
 export type IngestResult =
   | { status: 'ignored' }
@@ -26,7 +31,7 @@ export class InboundService {
       where: { phoneNumberId: msg.phoneNumberId },
       select: { id: true, organizationId: true, status: true },
     });
-    if (!account || account.status !== 'CONNECTED') {
+    if (!account || INACTIVE_STATUSES.includes(account.status)) {
       this.logger.warn(
         `Webhook ignorado: conta ${msg.phoneNumberId} inexistente/inativa (${maskPhoneE164('+' + onlyDigits(msg.waId))})`,
       );
@@ -36,7 +41,10 @@ export class InboundService {
     const organizationId = account.organizationId;
     const phoneE164 = `+${onlyDigits(msg.waId)}`;
 
-    // Upsert do lead pela chave (org, phoneE164). Não sobrescreve dados existentes.
+    // Upsert do lead pela chave (org, phoneE164). A chave única não filtra
+    // deletedAt, então um lead com soft-delete casaria no update; ao receber uma
+    // nova mensagem, reativamos o lead (limpamos deletedAt) para não deixar as
+    // mensagens órfãs/invisíveis.
     const lead = await prisma.lead.upsert({
       where: { organizationId_phoneE164: { organizationId, phoneE164 } },
       create: {
@@ -48,7 +56,7 @@ export class InboundService {
         firstContactAt: new Date(),
         lastContactAt: new Date(),
       },
-      update: { lastContactAt: new Date() },
+      update: { lastContactAt: new Date(), deletedAt: null },
       select: { id: true },
     });
 
@@ -68,6 +76,8 @@ export class InboundService {
       content,
       sentBy: 'SYSTEM',
       externalId: msg.messageId,
+      // timestamp real da mensagem (unix s) — preserva a ordem em entregas fora de ordem.
+      sentAt: msg.timestamp > 0 ? new Date(msg.timestamp * 1000) : undefined,
     });
 
     if (!created) {

@@ -35,6 +35,21 @@ describe('encryption (AES-256-GCM)', () => {
     expect(() => decryptSecret(tampered, KEY)).toThrow();
   });
 
+  it('rejeita authTag truncado (não aceita tag GCM < 16 bytes)', () => {
+    const enc = encryptSecret('segredo', KEY);
+    const parts = enc.split(':');
+    const fullTag = Buffer.from(parts[2]!, 'base64');
+    const truncated = [parts[0], parts[1], fullTag.subarray(0, 4).toString('base64'), parts[3]].join(':');
+    expect(() => decryptSecret(truncated, KEY)).toThrow('inválido');
+  });
+
+  it('rejeita IV com tamanho errado', () => {
+    const enc = encryptSecret('segredo', KEY);
+    const parts = enc.split(':');
+    const badIv = [parts[0], Buffer.alloc(8).toString('base64'), parts[2], parts[3]].join(':');
+    expect(() => decryptSecret(badIv, KEY)).toThrow('inválido');
+  });
+
   it('rejeita formato inválido', () => {
     expect(() => decryptSecret('não-é-cifra', KEY)).toThrow('inválido');
     expect(() => decryptSecret('v2:a:b:c', KEY)).toThrow('inválido');

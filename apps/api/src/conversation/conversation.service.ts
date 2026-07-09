@@ -40,6 +40,8 @@ export type AppendMessageInput = {
   userId?: string | null;
   externalId?: string | null;
   aiMetadata?: Prisma.InputJsonValue;
+  /** Momento real da mensagem (ex.: timestamp do WhatsApp); default = agora. */
+  sentAt?: Date;
 };
 
 @Injectable()
@@ -157,6 +159,7 @@ export class ConversationService {
           userId: input.userId ?? null,
           externalId: input.externalId ?? null,
           aiMetadata: input.aiMetadata,
+          ...(input.sentAt ? { sentAt: input.sentAt } : {}),
         },
         select: MESSAGE_SELECT,
       }),

@@ -66,7 +66,10 @@ export async function runAgent(opts: RunAgentOptions): Promise<AgentRunResult> {
     usage.inputTokens += res.usage.inputTokens;
     usage.outputTokens += res.usage.outputTokens;
     stopReason = res.stopReason;
-    text = textOf(res.content);
+    // Só sobrescreve com texto não-vazio: um turno de tool_use costuma vir sem
+    // texto, e não queremos descartar o que já foi dito em iterações anteriores.
+    const turnText = textOf(res.content);
+    if (turnText) text = turnText;
 
     if (res.stopReason === 'refusal') {
       text = text || 'Desculpe, não consigo ajudar com isso.';
@@ -107,6 +110,12 @@ export async function runAgent(opts: RunAgentOptions): Promise<AgentRunResult> {
       }
     }
     convo.push({ role: 'user', content: results });
+  }
+
+  // Se estourou o teto ainda pedindo tools (ou nunca produziu texto), devolve um
+  // fallback seguro em vez de uma resposta vazia.
+  if (!text) {
+    text = 'Deixa eu confirmar essa informação e já te respondo.';
   }
 
   return { text, iterations, toolCalls, usage, stopReason };

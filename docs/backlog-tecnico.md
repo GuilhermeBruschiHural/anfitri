@@ -56,6 +56,20 @@ Para rotação sem downtime: incluir key-id no envelope (`v1:<keyId>:...`), mant
 Exigir `ENCRYPTION_KEY` de alta entropia (≥32B aleatórios) no boot e documentar
 `openssl rand -base64 32`. Se um dia aceitar passphrase, usar scrypt/argon2 com salt.
 
+### BT-018 — Tipos de mensagem não suportados viram TEXT (baixa)
+No parser do webhook (`packages/whatsapp/webhook.schema.ts`), tipos como `reaction`,
+`order`, `system`, `button` caem no schema permissivo e são mapeados para `TEXT`,
+gerando mensagem INBOUND com conteúdo `[text]` enganoso. Mapear para um tipo
+distinto (ex.: ignorar reaction/status, ou rotular como `INTERACTIVE`/`SYSTEM`).
+Achado no review adversarial do Módulo 5 (baixo — cosmético, sem risco de segurança).
+
+### BT-019 — Corrida na conversa interna do lead (baixa)
+`getOrCreateInternalConversation` faz findFirst+create sem atomicidade, e o
+`@@unique([leadId, whatsappAccountId])` não deduplica quando `whatsappAccountId`
+é NULL (Postgres trata NULLs como distintos), então sob concorrência podem surgir
+duplicatas de conversa interna. Baixo (notas manuais, baixa concorrência). Mitigar
+com índice único parcial (`WHERE whatsappAccountId IS NULL`) ou upsert atômico.
+
 ### BT-014 — Verificação de e-mail no convite/signup (média)
 Com `requireEmailVerification: false`, o aceite de convite casa pelo e-mail no signup
 (ADR-0003). Um atacante que conheça um e-mail convidado poderia se cadastrar antes do
