@@ -17,6 +17,7 @@
     "@fastify/helmet": "^13.0.0",
     "@fastify/multipart": "^10.0.0",
     "@fastify/rate-limit": "^10",
+    "@imobia/ai": "workspace:^",
     "@imobia/database": "workspace:*",
     "@imobia/shared": "workspace:*",
     "@imobia/whatsapp": "workspace:^",

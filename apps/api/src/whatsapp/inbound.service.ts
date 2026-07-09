@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { type MessageType, type WhatsappStatus, prisma } from '@imobia/database';
 import { maskPhoneE164, onlyDigits } from '@imobia/shared';
 import type { InboundMessage } from '@imobia/whatsapp';
+import { AgentService } from '../ai/agent.service';
 import { ConversationService } from '../conversation/conversation.service';
 
 // Contas realmente inativas: descartamos a mensagem (a org não deve mais receber).
@@ -18,7 +19,10 @@ export type IngestResult =
 export class InboundService {
   private readonly logger = new Logger(InboundService.name);
 
-  constructor(private readonly conversations: ConversationService) {}
+  constructor(
+    private readonly conversations: ConversationService,
+    private readonly agent: AgentService,
+  ) {}
 
   /**
    * Ingesta uma mensagem recebida do WhatsApp. Multi-tenant: a organização é
@@ -83,6 +87,15 @@ export class InboundService {
     if (!created) {
       return { status: 'duplicate', conversationId: conversation.id };
     }
+
+    // Dispara a resposta do agente de forma assíncrona (após o ACK do webhook).
+    // Só para mensagens novas (idempotente) — não bloqueia a resposta ao Meta.
+    void this.agent.handleInbound(conversation.id).catch((err) => {
+      this.logger.warn(
+        `Falha no atendimento da IA (conv ${conversation.id}): ${err instanceof Error ? err.message : 'erro'}`,
+      );
+    });
+
     return { status: 'created', conversationId: conversation.id, leadId: lead.id, organizationId };
   }
 }

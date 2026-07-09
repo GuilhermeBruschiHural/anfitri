@@ -4,7 +4,7 @@ import type { LlmResponse } from '../llm/llm-provider.port';
 import { runAgent } from './agent-runner';
 import type { AgentTool, ToolContext } from './agent-tool.port';
 
-const ctx: ToolContext = { organizationId: 'org-1', leadId: 'lead-1' };
+const ctx: ToolContext = { organizationId: 'org-1', leadId: 'lead-1', conversationId: 'conv-1' };
 const userMsg = (text: string) => [{ role: 'user' as const, content: [{ type: 'text' as const, text }] }];
 
 describe('runAgent', () => {

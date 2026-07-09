@@ -8,6 +8,8 @@ export type ToolContext = {
   organizationId: string;
   /** Lead da conversa atual (para escopar dados do próprio lead, nunca de terceiros). */
   leadId: string;
+  /** Conversa atual (ex.: para a tool de handover marcar handoverToHuman). */
+  conversationId: string;
 };
 
 export interface AgentTool {

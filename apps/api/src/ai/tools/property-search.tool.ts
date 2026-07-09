@@ -1,0 +1,80 @@
+import { Prisma, PropertyPurpose, PropertyType, prisma } from '@imobia/database';
+import { centsToBRL } from '@imobia/shared';
+import type { AgentTool, ToolContext } from '@imobia/ai';
+import { z } from 'zod';
+
+const argsSchema = z.object({
+  purpose: z.nativeEnum(PropertyPurpose).optional(),
+  type: z.nativeEnum(PropertyType).optional(),
+  neighborhood: z.string().trim().min(1).optional(),
+  city: z.string().trim().min(1).optional(),
+  minBedrooms: z.number().int().min(0).optional(),
+});
+
+const priceLabel = (sale: bigint | null, rent: bigint | null): string => {
+  if (sale) return centsToBRL(Number(sale));
+  if (rent) return `${centsToBRL(Number(rent))}/mês`;
+  return 'sob consulta';
+};
+
+/**
+ * Busca imóveis DISPONÍVEIS da organização por critérios de negócio. O
+ * `organizationId` vem SEMPRE do contexto (servidor) — qualquer valor de org nos
+ * argumentos do modelo é ignorado. Retorna no máximo 5 resultados como texto.
+ */
+export const propertySearchTool: AgentTool = {
+  name: 'buscar_imoveis',
+  description:
+    'Busca imóveis disponíveis da imobiliária por critérios (pretensão, tipo, bairro, cidade, mínimo de dormitórios). Use quando o cliente descrever o que procura.',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      purpose: { type: 'string', enum: Object.values(PropertyPurpose), description: 'Pretensão' },
+      type: { type: 'string', enum: Object.values(PropertyType), description: 'Tipo do imóvel' },
+      neighborhood: { type: 'string', description: 'Bairro' },
+      city: { type: 'string', description: 'Cidade' },
+      minBedrooms: { type: 'integer', description: 'Mínimo de dormitórios' },
+    },
+  },
+
+  async execute(rawArgs: unknown, ctx: ToolContext): Promise<string> {
+    const parsed = argsSchema.safeParse(rawArgs ?? {});
+    const a = parsed.success ? parsed.data : {};
+
+    const where: Prisma.PropertyWhereInput = {
+      organizationId: ctx.organizationId, // sempre do contexto
+      deletedAt: null,
+      status: 'AVAILABLE',
+    };
+    if (a.purpose) where.purpose = a.purpose;
+    if (a.type) where.type = a.type;
+    if (a.neighborhood) where.neighborhood = { contains: a.neighborhood, mode: 'insensitive' };
+    if (a.city) where.city = { contains: a.city, mode: 'insensitive' };
+    if (a.minBedrooms != null) where.bedrooms = { gte: a.minBedrooms };
+
+    const rows = await prisma.property.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      select: {
+        internalCode: true,
+        title: true,
+        neighborhood: true,
+        city: true,
+        bedrooms: true,
+        salePriceCents: true,
+        rentPriceCents: true,
+      },
+    });
+
+    if (rows.length === 0) return 'Nenhum imóvel disponível encontrado com esses critérios.';
+    return rows
+      .map((p) => {
+        const code = p.internalCode ? ` (cód. ${p.internalCode})` : '';
+        const beds = p.bedrooms != null ? `, ${p.bedrooms} dorm.` : '';
+        return `- ${p.title}${code} — ${p.neighborhood}, ${p.city}${beds} — ${priceLabel(p.salePriceCents, p.rentPriceCents)}`;
+      })
+      .join('\n');
+  },
+};

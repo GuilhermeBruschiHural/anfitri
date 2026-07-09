@@ -1,0 +1,55 @@
+import { Module } from '@nestjs/common';
+import {
+  AnthropicLlmProvider,
+  type LlmProvider,
+  MockLlmProvider,
+  mockText,
+} from '@imobia/ai';
+import { MetaWhatsappClient, MockWhatsappClient, type WhatsappClient } from '@imobia/whatsapp';
+import { ConfigModule } from '../config/config.module';
+import { ConfigService } from '../config/config.service';
+import { ConversationModule } from '../conversation/conversation.module';
+import { EncryptionService } from '../crypto/encryption.service';
+import { AgentService } from './agent.service';
+import { AGENT_TOOLS, LLM_PROVIDER, WHATSAPP_CLIENT } from './ai.tokens';
+import { handoverTool } from './tools/handover.tool';
+import { propertyDetailTool } from './tools/property-detail.tool';
+import { propertySearchTool } from './tools/property-search.tool';
+
+/**
+ * Módulo da camada de IA/SDR. Seleciona o provider de LLM e o cliente de WhatsApp
+ * por factory: adaptador real quando há credenciais, mock caso contrário — assim
+ * a pipeline roda em dev/test sem chaves.
+ */
+@Module({
+  imports: [ConfigModule, ConversationModule],
+  providers: [
+    EncryptionService,
+    AgentService,
+    { provide: AGENT_TOOLS, useValue: [propertySearchTool, propertyDetailTool, handoverTool] },
+    {
+      provide: LLM_PROVIDER,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): LlmProvider => {
+        const key = config.env.ANTHROPIC_API_KEY;
+        if (key) {
+          return new AnthropicLlmProvider({ apiKey: key, model: config.env.ANTHROPIC_MODEL, effort: 'low' });
+        }
+        // Sem chave: mock determinístico (placeholder até o system prompt/chave — §2.3).
+        return new MockLlmProvider(() =>
+          mockText(
+            'Olá! 👋 Recebi sua mensagem e um corretor já vai te atender. (IA em modo mock — resposta real quando as credenciais forem configuradas.)',
+          ),
+        );
+      },
+    },
+    {
+      provide: WHATSAPP_CLIENT,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): WhatsappClient =>
+        config.isProduction ? new MetaWhatsappClient() : new MockWhatsappClient(),
+    },
+  ],
+  exports: [AgentService],
+})
+export class AiModule {}
