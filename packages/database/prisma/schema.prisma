@@ -123,6 +123,7 @@ model User {
   auditLogs      AuditLog[]
   documents      Document[]
   sentInvitations OrgInvitation[] @relation("InvitedBy")
+  messages       Message[]
 
   @@index([organizationId])
   @@index([email])
@@ -663,8 +664,8 @@ model Conversation {
   id             String   @id @default(cuid())
   organizationId String
   leadId         String
-  whatsappAccountId String
-  
+  whatsappAccountId String? // null = canal interno (notas manuais do time)
+
   // Status
   status         ConversationStatus @default(ACTIVE)
   handoverToHuman Boolean @default(false)
@@ -684,7 +685,7 @@ model Conversation {
   
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   lead           Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  whatsappAccount WhatsappAccount @relation(fields: [whatsappAccountId], references: [id])
+  whatsappAccount WhatsappAccount? @relation(fields: [whatsappAccountId], references: [id])
   messages       Message[]
   
   @@unique([leadId, whatsappAccountId])
@@ -738,7 +739,8 @@ model Message {
   createdAt      DateTime @default(now())
   
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   @@index([conversationId, sentAt])
   @@index([externalId])
   @@map("messages")
@@ -751,6 +753,7 @@ enum MessageDirection {
 
 enum MessageChannel {
   WHATSAPP
+  INTERNAL // nota manual do time (sem canal externo)
   EMAIL    // futuro
   SMS      // futuro
 }

@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from './config/config.module';
+import { ConversationModule } from './conversation/conversation.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DocumentModule } from './document/document.module';
 import { HealthModule } from './health/health.module';
@@ -24,6 +25,7 @@ import { PropertyModule } from './property/property.module';
     LeadModule,
     DocumentModule,
     DashboardModule,
+    ConversationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

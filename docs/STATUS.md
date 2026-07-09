@@ -1,5 +1,13 @@
 # STATUS
 
+## 2026-07-09
+
+> Base do Módulo 5 (IA/SDR), construída para ser 100% testável **sem credenciais** (mocks). Precede o webhook/agente. Orquestração: design workflow adversarial (5 agentes) definiu a arquitetura (ports+adapters, org resolvido server-side, idempotência por unique, HMAC sobre rawBody).
+
+### Concluído
+- [feat/api][seg] **Criptografia AES-256-GCM** (`crypto/encryption.ts` + `EncryptionService`): cifra segredos sensíveis (ex.: access token do WhatsApp) antes do banco (CLAUDE §4.8). IV aleatório de 96 bits por operação, authTag verificado (detecta adulteração), chave de 32B derivada do `ENCRYPTION_KEY`, formato `v1:iv:tag:ct`. 7 testes (round-trip, adulteração, IV único, chave errada, formato inválido).
+- [feat/crm] **Histórico de conversas (base do Módulo 5)**: model `Conversation.whatsappAccountId` → nullable (canal `INTERNAL` para notas manuais) + relação `Message.user`. `ConversationService` (timeline por lead, nota manual, `getOrCreateInternalConversation`, `appendMessage` transacional — reutilizável pelo webhook). API `GET/POST /api/leads/:id/messages` respeitando a visibilidade do corretor. Timeline + form de nota no detalhe do lead. Testes: 5 (service) + 4 (validador) + e2e `scripts/e2e-conversation.sh` 11/11 (nota, autor, canal, escopo do corretor 404 no alheio).
+
 ## 2026-06-16
 
 ### Concluído

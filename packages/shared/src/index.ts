@@ -16,4 +16,5 @@ export * from './validators/property';
 export * from './validators/lead';
 export * from './validators/document';
 export * from './validators/invitation';
+export * from './validators/message';
 export * from './types';

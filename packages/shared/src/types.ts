@@ -1,3 +1,15 @@
+/** Item do histórico de mensagens/notas de um lead (timeline). */
+export type MessageTimelineItem = {
+  id: string;
+  direction: 'INBOUND' | 'OUTBOUND';
+  channel: string;
+  type: string;
+  content: string;
+  sentBy: 'AI' | 'HUMAN' | 'SYSTEM';
+  authorName: string | null;
+  sentAt: string;
+};
+
 /** Resultado de uma importação de leads via CSV. */
 export type LeadImportSummary = {
   imported: number;

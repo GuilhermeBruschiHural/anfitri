@@ -7,5 +7,6 @@ import { LeadService } from './lead.service';
   imports: [AuthModule],
   controllers: [LeadController],
   providers: [LeadService],
+  exports: [LeadService],
 })
 export class LeadModule {}

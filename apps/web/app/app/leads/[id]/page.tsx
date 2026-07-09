@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LEAD_STAGE_LABEL, LEAD_TEMPERATURE_LABEL } from '@imobia/shared';
+import type { MessageTimelineItem } from '@imobia/shared';
+import { AddNoteForm } from '../../../_components/add-note-form';
 import { DocumentsPanel } from '../../../_components/documents-panel';
 import { LeadDeleteButton } from '../../../_components/lead-delete-button';
 import { LeadForm } from '../../../_components/lead-form';
@@ -29,13 +31,15 @@ type Broker = { id: string; name: string };
 
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [lead, brokers, me] = await Promise.all([
+  const [lead, brokers, me, messages] = await Promise.all([
     serverApiGet<Lead>(`/api/leads/${id}`),
     serverApiGet<Broker[]>('/api/organization/brokers'),
     serverApiGet<{ user: { role: string } }>('/api/me'),
+    serverApiGet<MessageTimelineItem[]>(`/api/leads/${id}/messages`),
   ]);
   if (!lead) notFound();
   const canManageDocs = me?.user.role === 'OWNER' || me?.user.role === 'ADMIN';
+  const timeline = messages ?? [];
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -76,6 +80,38 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         />
       </dl>
 
+      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="font-display text-base font-semibold text-slate-900">Histórico</h2>
+        {timeline.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-500">
+            Nenhuma interação registrada. As mensagens do WhatsApp aparecerão aqui.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {timeline.map((msg) => (
+              <li
+                key={msg.id}
+                className={`rounded-lg border p-3 text-sm ${
+                  msg.direction === 'INBOUND'
+                    ? 'border-slate-200 bg-slate-50'
+                    : 'border-brand/20 bg-brand/5'
+                }`}
+              >
+                <div className="mb-1 flex items-center gap-2 text-[11px] text-slate-400">
+                  <span className="font-medium text-slate-500">
+                    {msg.direction === 'INBOUND' ? 'Cliente' : (msg.authorName ?? sentByLabel(msg.sentBy))}
+                  </span>
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5">{channelLabel(msg.channel)}</span>
+                  <span>{new Date(msg.sentAt).toLocaleString('pt-BR')}</span>
+                </div>
+                <p className="whitespace-pre-line text-slate-700">{msg.content}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <AddNoteForm leadId={lead.id} />
+      </section>
+
       <div className="mt-6">
         <DocumentsPanel leadId={lead.id} canManage={canManageDocs} />
       </div>
@@ -104,6 +140,11 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
     </div>
   );
 }
+
+const sentByLabel = (s: string) =>
+  ({ AI: 'ImobIA (IA)', HUMAN: 'Time', SYSTEM: 'Sistema' })[s] ?? s;
+const channelLabel = (c: string) =>
+  ({ WHATSAPP: 'WhatsApp', INTERNAL: 'nota', EMAIL: 'e-mail', SMS: 'SMS' })[c] ?? c;
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
