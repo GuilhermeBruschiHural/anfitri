@@ -4,7 +4,8 @@
 
 ## Bloqueantes (alta prioridade)
 
-- (nenhum no momento)
+- [ ] [System prompt / voz da IA (§2.3)](pending-validation/2026-07-09-01-ia-system-prompt-voz.md) — personalidade, saudação, disclaimer LGPD, quando escalar. A infra do agente já está sendo construída com placeholder + mock; **go-live depende disto**.
+- [ ] [Modelo de IA, custo e credenciais (Anthropic/Meta)](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md) — `ANTHROPIC_API_KEY`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `ENCRYPTION_KEY` (≥32B), modelo default e tetos de custo. Sem isso o atendimento roda só em mock.
 
 ## Não bloqueantes
 

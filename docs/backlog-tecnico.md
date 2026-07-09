@@ -37,6 +37,25 @@ RBAC e onboarding **feitos**: `@Roles`/`RolesGuard` + `PATCH /api/organization` 
 ### BT-012 — Endurecer `trustProxy` em produção (média)
 O Fastify roda com `trustProxy: true`, então a chave de rate limit (e `req.ip`) vem do `X-Forwarded-For`. Atrás de **um** proxy confiável (Railway/Cloudflare) está OK, mas exposto direto um atacante poderia forjar o XFF e furar o limite por IP. Em prod, configurar `trustProxy` para confiar só no hop/IP do proxy conhecido (não `true` cego). Levantado na implementação do BT-011.
 
+### BT-015 — Hardening do webhook WhatsApp p/ go-live (alta, quando ativar IA)
+Da revisão adversarial do Módulo 5. Implementar antes de expor com credenciais reais:
+rate limit dedicado por `phoneNumberId` + throttle por lead antes de invocar o LLM
+(anti-DoS/custo); debounce/coalescência de mensagens; teto de gasto (circuit breaker)
+por org; janela de frescor por timestamp (anti-replay, além da idempotência); máscara
+de PII e nunca logar payload cru/token.
+
+### BT-016 — Download de mídia do WhatsApp sem SSRF (alta, quando ativar mídia)
+Só baixar mídia resolvendo o media id via Graph API oficial, com allowlist de hosts da
+Meta, limite de tamanho (20MB), timeout, content-type esperado e bloqueio de IPs
+privados/link-local. Nunca seguir URL arbitrária do payload.
+
+### BT-017 — Rotação de chave de criptografia (média)
+A cripto usa formato `v1:iv:tag:ct` com chave derivada por SHA-256 do `ENCRYPTION_KEY`.
+Para rotação sem downtime: incluir key-id no envelope (`v1:<keyId>:...`), manter keyring
+(chaves ativas/antigas), decifrar com a indicada e recifrar tokens de forma preguiçosa.
+Exigir `ENCRYPTION_KEY` de alta entropia (≥32B aleatórios) no boot e documentar
+`openssl rand -base64 32`. Se um dia aceitar passphrase, usar scrypt/argon2 com salt.
+
 ### BT-014 — Verificação de e-mail no convite/signup (média)
 Com `requireEmailVerification: false`, o aceite de convite casa pelo e-mail no signup
 (ADR-0003). Um atacante que conheça um e-mail convidado poderia se cadastrar antes do
