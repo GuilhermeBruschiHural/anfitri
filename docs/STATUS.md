@@ -5,6 +5,7 @@
 > Base do Módulo 5 (IA/SDR), construída para ser 100% testável **sem credenciais** (mocks). Precede o webhook/agente. Orquestração: design workflow adversarial (5 agentes) definiu a arquitetura (ports+adapters, org resolvido server-side, idempotência por unique, HMAC sobre rawBody).
 
 ### Concluído
+- [feat/ai] **Pacote `@imobia/ai` — núcleo do agente (C6)**: contrato `LlmProvider` (port) + `MockLlmProvider` (dev/test) + `AnthropicLlmProvider` (Opus 4.8: `thinking: adaptive`, `output_config.effort`, sem `temperature`; **não exercitado até a chave chegar**). `AgentTool` port com `ToolContext` (org/lead resolvidos server-side — a tool ignora qualquer `organizationId` vindo do LLM). `runAgent` (loop de tool-use com teto de iterações, trata `refusal`, acumula uso). System prompt **RASCUNHO** (`buildSystemPrompt`, flag §2.3). 7 testes com mock, incluindo o caso **adversarial** (org forjada nos args é ignorada) e teto de iterações.
 - [feat/whatsapp][seg] **Webhook do WhatsApp — ingestão (C3–C5)**:
   - Pacote `@imobia/whatsapp` (puro): `verifyMetaSignature` (HMAC-SHA256 sobre o corpo cru + `timingSafeEqual`), `verifyChallengeToken`, parser Zod do envelope + `extractInboundMessages`, client port + `MockWhatsappClient`/`MetaWhatsappClient`. 11 testes.
   - Idempotência: `Message.externalId` (wamid) → `@unique` (migration). `ConversationService.appendExternalMessage` (P2002 → no-op).
