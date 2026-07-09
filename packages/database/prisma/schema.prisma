@@ -721,7 +721,7 @@ model Message {
   transcription  String?  @db.Text
   
   // Identificadores externos
-  externalId     String?  // whatsapp message id
+  externalId     String?  @unique // whatsapp message id (wamid) — chave de idempotência
   externalStatus String?  // sent, delivered, read, failed
   
   // Origem (se outbound)
@@ -742,7 +742,6 @@ model Message {
   user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, sentAt])
-  @@index([externalId])
   @@map("messages")
 }
 

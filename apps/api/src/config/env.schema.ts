@@ -32,7 +32,10 @@ export const envSchema = z.object({
 
   // Integrações externas: opcionais nesta fase (preenchidas pelo humano depois).
   ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().default('claude-opus-4-8'),
+  AI_MAX_TOOL_ITERATIONS: z.coerce.number().int().positive().max(10).default(5),
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
+  META_APP_SECRET: z.string().optional(), // assinatura HMAC do webhook (obrigatório em prod quando IA ativa)
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

@@ -122,6 +122,25 @@ export class ConversationService {
    * lastMessageAt) na mesma transação. Reutilizado pela nota manual e, depois,
    * pelo webhook do WhatsApp.
    */
+  /**
+   * Igual ao `appendMessage`, mas idempotente por `externalId` (wamid): se a
+   * mensagem já foi inserida (P2002 no índice único), retorna `null` — o webhook
+   * usa isso para não reprocessar/duplicar. Requer `externalId` no input.
+   */
+  async appendExternalMessage(
+    conversationId: string,
+    input: AppendMessageInput,
+  ): Promise<MessageTimelineItem | null> {
+    try {
+      return await this.appendMessage(conversationId, input);
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        return null;
+      }
+      throw err;
+    }
+  }
+
   async appendMessage(
     conversationId: string,
     input: AppendMessageInput,

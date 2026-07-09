@@ -13,6 +13,9 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({ trustProxy: true }),
+    // rawBody: exige o corpo cru p/ validar a assinatura HMAC do webhook Meta
+    // sobre os bytes exatos (o JSON re-serializado mudaria o hash).
+    { rawBody: true },
   );
 
   const config = app.get(ConfigService);

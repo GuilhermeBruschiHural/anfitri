@@ -10,6 +10,7 @@ import { HealthModule } from './health/health.module';
 import { LeadModule } from './lead/lead.module';
 import { OrganizationModule } from './organization/organization.module';
 import { PropertyModule } from './property/property.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PropertyModule } from './property/property.module';
     DocumentModule,
     DashboardModule,
     ConversationModule,
+    WhatsappModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
