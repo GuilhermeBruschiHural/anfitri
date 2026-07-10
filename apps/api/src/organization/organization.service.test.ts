@@ -1,11 +1,24 @@
+import { ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UpdateOrganizationData } from '@imobia/shared';
 
 const m = vi.hoisted(() => ({ findUnique: vi.fn(), update: vi.fn() }));
-vi.mock('@imobia/database', () => ({
-  prisma: { organization: { findUnique: m.findUnique, update: m.update } },
-}));
+vi.mock('@imobia/database', () => {
+  // Espelha a assinatura real do Prisma: (message, { code, clientVersion }).
+  class PrismaClientKnownRequestError extends Error {
+    code: string;
+    constructor(message: string, opts: { code: string; clientVersion?: string }) {
+      super(message);
+      this.code = opts.code;
+    }
+  }
+  return {
+    prisma: { organization: { findUnique: m.findUnique, update: m.update } },
+    Prisma: { PrismaClientKnownRequestError },
+  };
+});
 
+import { Prisma } from '@imobia/database';
 import { OrganizationService } from './organization.service';
 
 describe('OrganizationService', () => {
@@ -32,5 +45,13 @@ describe('OrganizationService', () => {
     expect(arg.where).toEqual({ id: 'org-1' });
     expect(arg.data.name).toBe('Nova Imob');
     expect(arg.data.cnpj).toBeNull();
+  });
+
+  it('traduz CNPJ duplicado (P2002) para 409 ConflictException', async () => {
+    m.update.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: '6' }),
+    );
+    const data = { name: 'X', cnpj: '11222333000181', primaryColor: undefined } as UpdateOrganizationData;
+    await expect(service.update('org-1', data)).rejects.toBeInstanceOf(ConflictException);
   });
 });

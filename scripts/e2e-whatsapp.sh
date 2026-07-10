@@ -42,13 +42,17 @@ CODE=$(curl -sS -X POST "$API/api/webhooks/whatsapp" -H 'content-type: applicati
 [ "$CODE" = 200 ] && ok "POST assinado → 200" || bad "esperava 200, veio $CODE"
 LID=$(curl -sS -b "$JARA" "$API/api/leads?q=5511977770001" | jget '[0].id')
 [ -n "$LID" ] && ok "lead criado a partir da mensagem (via phoneNumberId→org)" || bad "lead não criado"
-T=$(curl -sS -b "$JARA" "$API/api/leads/$LID/messages")
-[ "$(echo "$T" | jget '.length')" = "1" ] && ok "mensagem no histórico (1)" || bad "timeline != 1"
-[ "$(echo "$T" | jget '[0].channel')" = "WHATSAPP" ] && ok "canal WHATSAPP, direção INBOUND" || bad "canal inesperado"
+# Conta só as mensagens INBOUND: a resposta da IA (OUTBOUND) é assíncrona e não deve
+# interferir na asserção de ingestão/idempotência do webhook.
+inbound(){ curl -sS -b "$JARA" "$API/api/leads/$LID/messages" | jget ".filter(x=>x.direction==='INBOUND').length"; }
+IN=$(inbound)
+[ "$IN" = "1" ] && ok "1 mensagem INBOUND no histórico" || bad "INBOUND != 1 (veio $IN)"
+CH=$(curl -sS -b "$JARA" "$API/api/leads/$LID/messages" | jget ".find(x=>x.direction==='INBOUND').channel")
+[ "$CH" = "WHATSAPP" ] && ok "canal WHATSAPP, direção INBOUND" || bad "canal inesperado ($CH)"
 
 echo "== idempotência: reenvio do mesmo wamid não duplica =="
 curl -sS -X POST "$API/api/webhooks/whatsapp" -H 'content-type: application/json' -H "x-hub-signature-256: $(sign "$TMP/msg.json")" --data-binary @"$TMP/msg.json" -o /dev/null -w '%{http_code}' >/dev/null
-[ "$(curl -sS -b "$JARA" "$API/api/leads/$LID/messages" | jget '.length')" = "1" ] && ok "reenvio idempotente (ainda 1 mensagem)" || bad "duplicou mensagem"
+[ "$(inbound)" = "1" ] && ok "reenvio idempotente (ainda 1 INBOUND)" || bad "duplicou mensagem INBOUND"
 
 echo "== assinatura inválida → 401 =="
 CODE=$(curl -sS -X POST "$API/api/webhooks/whatsapp" -H 'content-type: application/json' -H "x-hub-signature-256: sha256=deadbeef" --data-binary @"$TMP/msg.json" -o /dev/null -w '%{http_code}')

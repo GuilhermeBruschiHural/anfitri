@@ -36,6 +36,8 @@ TS=$(date +%s)
 EMAILA="owner+$TS@e2e.test"
 EMAILB="broker+$TS@e2e.test"
 PWD='Test1234!secure'
+# CNPJ é @unique global: gera um único por run (14 dígitos) p/ o teste ser re-executável.
+CNPJ="${TS}0001"
 
 echo "== signup OWNER A =="
 curl -sS -c "$JARA" -X POST "$API/api/auth/sign-up/email" \
@@ -53,16 +55,16 @@ echo "$ORGA_BEFORE" | grep -q '"cnpj":null' && ok "org A sem CNPJ (onboarding pe
 echo "== PATCH org A (OWNER edita) =="
 CODE=$(curl -sS -b "$JARA" -X PATCH "$API/api/organization" \
   -H 'content-type: application/json' \
-  -d '{"name":"Imobiliaria Alpha Editada","cnpj":"11.222.333/0001-81","primaryColor":"#0f6e56"}' \
+  -d "{\"name\":\"Imobiliaria Alpha Editada\",\"cnpj\":\"$CNPJ\",\"primaryColor\":\"#0f6e56\"}" \
   -o "$TMP/patchA.json" -w '%{http_code}')
 [ "$CODE" = 200 ] && ok "PATCH A 200 (OWNER)" || bad "PATCH A $CODE: $(cat "$TMP/patchA.json")"
 echo "    $(cat "$TMP/patchA.json")"
-grep -q '"cnpj":"11222333000181"' "$TMP/patchA.json" && ok "CNPJ normalizado (14 dígitos)" || bad "CNPJ não normalizado"
+grep -q "\"cnpj\":\"$CNPJ\"" "$TMP/patchA.json" && ok "CNPJ normalizado (14 dígitos)" || bad "CNPJ não normalizado"
 grep -q '"name":"Imobiliaria Alpha Editada"' "$TMP/patchA.json" && ok "nome atualizado" || bad "nome não atualizado"
 
 echo "== GET org A (depois) confirma persistência =="
 ORGA_AFTER=$(curl -sS -b "$JARA" "$API/api/organization")
-echo "$ORGA_AFTER" | grep -q '"cnpj":"11222333000181"' && ok "persistiu CNPJ" || bad "não persistiu CNPJ"
+echo "$ORGA_AFTER" | grep -q "\"cnpj\":\"$CNPJ\"" && ok "persistiu CNPJ" || bad "não persistiu CNPJ"
 
 echo "== signup OWNER B (org separada) =="
 CODE=$(curl -sS -c "$JARB" -X POST "$API/api/auth/sign-up/email" \
