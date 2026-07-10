@@ -6,6 +6,8 @@ const m = vi.hoisted(() => ({
   leadCount: vi.fn(),
   leadGroupBy: vi.fn(),
   docCount: vi.fn(),
+  convCount: vi.fn(),
+  msgCount: vi.fn(),
 }));
 
 vi.mock('@imobia/database', () => ({
@@ -13,6 +15,8 @@ vi.mock('@imobia/database', () => ({
     property: { count: m.propCount, groupBy: m.propGroupBy },
     lead: { count: m.leadCount, groupBy: m.leadGroupBy },
     document: { count: m.docCount },
+    conversation: { count: m.convCount },
+    message: { count: m.msgCount },
   },
   LeadStage: { WON: 'WON', LOST: 'LOST', COLD: 'COLD' },
 }));
@@ -32,6 +36,9 @@ describe('DashboardService.overview', () => {
     m.propCount.mockResolvedValue(10);
     m.docCount.mockResolvedValue(3);
     m.leadCount.mockResolvedValue(8);
+    // conversation.count é chamado 3x na ordem: total, ativas, handovers
+    m.convCount.mockResolvedValueOnce(5).mockResolvedValueOnce(3).mockResolvedValueOnce(1);
+    m.msgCount.mockResolvedValue(8); // respostas da IA
     // groupBy é chamado 3x (status, purpose, stage) e source — controlamos por ordem via mockImplementation
     m.propGroupBy
       .mockResolvedValueOnce([
@@ -71,12 +78,20 @@ describe('DashboardService.overview', () => {
     expect(res.leads.topSources.find((s) => s.source === null)).toBeUndefined();
 
     expect(res.documents.total).toBe(3);
+    expect(res.attendance).toEqual({
+      conversations: 5,
+      activeConversations: 3,
+      handovers: 1,
+      aiReplies: 8,
+    });
   });
 
   it('conversionRate = 0 quando não há leads', async () => {
     m.propCount.mockResolvedValue(0);
     m.docCount.mockResolvedValue(0);
     m.leadCount.mockResolvedValue(0);
+    m.convCount.mockResolvedValue(0);
+    m.msgCount.mockResolvedValue(0);
     m.propGroupBy.mockResolvedValue([]);
     m.leadGroupBy.mockResolvedValue([]);
 

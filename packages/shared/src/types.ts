@@ -36,4 +36,10 @@ export type DashboardOverview = {
     topSources: { source: string; count: number }[];
   };
   documents: { total: number };
+  attendance: {
+    conversations: number;
+    activeConversations: number;
+    handovers: number;
+    aiReplies: number;
+  };
 };

@@ -29,6 +29,10 @@ export class DashboardService {
       leadByStage,
       leadBySource,
       docTotal,
+      conversations,
+      activeConversations,
+      handovers,
+      aiReplies,
     ] = await Promise.all([
       prisma.property.count({ where: propWhere }),
       prisma.property.groupBy({ by: ['status'], where: propWhere, _count: { _all: true } }),
@@ -37,6 +41,12 @@ export class DashboardService {
       prisma.lead.groupBy({ by: ['stage'], where: leadWhere, _count: { _all: true } }),
       prisma.lead.groupBy({ by: ['source'], where: leadWhere, _count: { _all: true } }),
       prisma.document.count({ where: { organizationId, deletedAt: null } }),
+      prisma.conversation.count({ where: { organizationId } }),
+      prisma.conversation.count({ where: { organizationId, status: 'ACTIVE' } }),
+      prisma.conversation.count({ where: { organizationId, handoverToHuman: true } }),
+      prisma.message.count({
+        where: { conversation: { organizationId }, direction: 'OUTBOUND', sentBy: 'AI' },
+      }),
     ]);
 
     const byStage = countByToRecord(leadByStage, (r) => r.stage);
@@ -64,6 +74,7 @@ export class DashboardService {
         topSources,
       },
       documents: { total: docTotal },
+      attendance: { conversations, activeConversations, handovers, aiReplies },
     };
   }
 }

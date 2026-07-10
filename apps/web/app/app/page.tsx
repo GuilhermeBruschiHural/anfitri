@@ -62,6 +62,21 @@ export default async function AppHome() {
         <Stat label="Documentos" value={data?.documents.total ?? 0} href="/app/documentos" />
       </div>
 
+      {/* Atendimento (IA/WhatsApp) */}
+      {data && data.attendance.conversations > 0 && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Conversas" value={data.attendance.conversations} href="/app/leads" />
+          <Stat label="Atendimentos ativos" value={data.attendance.activeConversations} href="/app/leads" />
+          <Stat
+            label="Aguardando corretor"
+            value={data.attendance.handovers}
+            hint="handovers para humano"
+            href="/app/leads"
+          />
+          <Stat label="Respostas da IA" value={data.attendance.aiReplies} href="/app/leads" />
+        </div>
+      )}
+
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {/* Funil de conversão */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2">
