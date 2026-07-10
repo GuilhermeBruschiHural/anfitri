@@ -5,6 +5,7 @@
 ## Bloqueantes (alta prioridade)
 
 - [ ] **Credenciais Meta** (você já tem Anthropic + Encryption): falta obter e me passar `META_APP_SECRET` e `META_WEBHOOK_VERIFY_TOKEN`. Só o webhook do WhatsApp em produção depende disto — o resto do MVP segue em mock. Ver [pending-validation/2026-07-09-02](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md).
+- [ ] **Colocar `ANTHROPIC_API_KEY` (+ `ENCRYPTION_KEY`) no `.env`** quando puder: assim eu **acendo a IA real** e rodo a **bateria de validação (§3.5)** com `pnpm --filter @imobia/ai test:battery` — ela testa 12 cenários (saudação/LGPD, escalonamento, anti-alucinação de preço, anti-vazamento) e gera o relatório em `docs/ai-validation-reports/`. Enquanto isso a bateria já está pronta e passa em CI contra o mock.
 
 ## Não bloqueantes
 
