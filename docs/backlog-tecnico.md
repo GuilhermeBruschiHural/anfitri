@@ -37,12 +37,13 @@ RBAC e onboarding **feitos**: `@Roles`/`RolesGuard` + `PATCH /api/organization` 
 ### BT-012 — Endurecer `trustProxy` em produção (média)
 O Fastify roda com `trustProxy: true`, então a chave de rate limit (e `req.ip`) vem do `X-Forwarded-For`. Atrás de **um** proxy confiável (Railway/Cloudflare) está OK, mas exposto direto um atacante poderia forjar o XFF e furar o limite por IP. Em prod, configurar `trustProxy` para confiar só no hop/IP do proxy conhecido (não `true` cego). Levantado na implementação do BT-011.
 
-### BT-015 — Hardening do webhook WhatsApp p/ go-live (alta, quando ativar IA)
-Da revisão adversarial do Módulo 5. Implementar antes de expor com credenciais reais:
-rate limit dedicado por `phoneNumberId` + throttle por lead antes de invocar o LLM
-(anti-DoS/custo); debounce/coalescência de mensagens; teto de gasto (circuit breaker)
-por org; janela de frescor por timestamp (anti-replay, além da idempotência); máscara
-de PII e nunca logar payload cru/token.
+### BT-015 — Hardening do webhook WhatsApp p/ go-live (parcial — 2026-07-10)
+Da revisão adversarial do Módulo 5. **Feito:** teto de respostas da IA por
+conversa/minuto antes de invocar o LLM (`AI_MAX_REPLIES_PER_MIN`, default 10) —
+sob flood, para de gastar LLM. **Pendente:** rate limit dedicado por `phoneNumberId`
+no endpoint; debounce/coalescência de mensagens; teto de gasto (circuit breaker) por
+org; janela de frescor por timestamp (anti-replay, além da idempotência). Máscara de
+PII no log já aplicada (telefone mascarado; não loga payload/token).
 
 ### BT-016 — Download de mídia do WhatsApp sem SSRF (alta, quando ativar mídia)
 Só baixar mídia resolvendo o media id via Graph API oficial, com allowlist de hosts da

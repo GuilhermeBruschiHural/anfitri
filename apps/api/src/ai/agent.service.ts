@@ -50,6 +50,21 @@ export class AgentService {
     });
     if (!conv || conv.handoverToHuman) return;
 
+    // Teto de custo (BT-015): limita respostas da IA por conversa/minuto. Sob um
+    // flood de mensagens, paramos de invocar o LLM em vez de gastar sem limite.
+    const repliesLastMinute = await prisma.message.count({
+      where: {
+        conversationId,
+        direction: 'OUTBOUND',
+        sentBy: 'AI',
+        sentAt: { gte: new Date(Date.now() - 60_000) },
+      },
+    });
+    if (repliesLastMinute >= this.config.env.AI_MAX_REPLIES_PER_MIN) {
+      this.logger.warn(`Teto de respostas/min atingido na conversa ${conversationId} — pulando IA`);
+      return;
+    }
+
     const rows = await prisma.message.findMany({
       where: { conversationId },
       orderBy: { sentAt: 'asc' },

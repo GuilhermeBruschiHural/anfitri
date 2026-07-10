@@ -34,6 +34,8 @@ export const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default('claude-opus-4-8'),
   AI_MAX_TOOL_ITERATIONS: z.coerce.number().int().positive().max(10).default(5),
+  // Teto de respostas da IA por conversa por minuto (anti-flood/custo — BT-015).
+  AI_MAX_REPLIES_PER_MIN: z.coerce.number().int().positive().max(60).default(10),
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
   META_APP_SECRET: z.string().optional(), // assinatura HMAC do webhook (obrigatório em prod quando IA ativa)
 });
