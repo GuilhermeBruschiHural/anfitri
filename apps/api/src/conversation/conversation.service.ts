@@ -67,6 +67,51 @@ export class ConversationService {
     if (!lead) throw new NotFoundException('Lead não encontrado');
   }
 
+  /** Estado de atendimento do lead (handover IA↔humano). */
+  async attendance(
+    organizationId: string,
+    leadId: string,
+    restrictBrokerId?: string,
+  ): Promise<{ handoverToHuman: boolean; handoverReason: string | null; hasWhatsapp: boolean }> {
+    await this.assertLeadVisible(organizationId, leadId, restrictBrokerId);
+    const conv = await prisma.conversation.findFirst({
+      where: { organizationId, leadId, whatsappAccountId: { not: null } },
+      select: { handoverToHuman: true, handoverReason: true },
+    });
+    return {
+      handoverToHuman: conv?.handoverToHuman ?? false,
+      handoverReason: conv?.handoverReason ?? null,
+      hasWhatsapp: conv != null,
+    };
+  }
+
+  /**
+   * Define o atendimento como humano (handover) ou devolve para a IA. Atua na
+   * conversa de WhatsApp do lead. `false` se não há conversa de WhatsApp.
+   */
+  async setHandover(
+    organizationId: string,
+    leadId: string,
+    handover: boolean,
+    restrictBrokerId?: string,
+  ): Promise<boolean> {
+    await this.assertLeadVisible(organizationId, leadId, restrictBrokerId);
+    const conv = await prisma.conversation.findFirst({
+      where: { organizationId, leadId, whatsappAccountId: { not: null } },
+      select: { id: true },
+    });
+    if (!conv) return false;
+    await prisma.conversation.update({
+      where: { id: conv.id },
+      data: {
+        handoverToHuman: handover,
+        handoverAt: handover ? new Date() : null,
+        handoverReason: handover ? 'Assumido manualmente por um corretor' : null,
+      },
+    });
+    return true;
+  }
+
   /** Histórico (todas as mensagens das conversas do lead), ordem cronológica. */
   async timelineForLead(
     organizationId: string,

@@ -3,10 +3,13 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  NotFoundException,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { type AddNoteData, type MessageTimelineItem, addNoteSchema } from '@imobia/shared';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SessionGuard, type SessionUser } from '../auth/session.guard';
@@ -45,6 +48,32 @@ export class ConversationController {
       body,
       await this.scopeFor(user),
     );
+  }
+
+  /** Estado do atendimento (IA x humano) do lead. */
+  @Get('attendance')
+  async attendance(
+    @CurrentUser() user: SessionUser | undefined,
+    @Param('leadId') leadId: string,
+  ): Promise<{ handoverToHuman: boolean; handoverReason: string | null; hasWhatsapp: boolean }> {
+    return this.conversations.attendance(requireOrg(user), leadId, await this.scopeFor(user));
+  }
+
+  /** Assume o atendimento (handover) ou devolve para a IA. */
+  @Patch('handover')
+  async setHandover(
+    @CurrentUser() user: SessionUser | undefined,
+    @Param('leadId') leadId: string,
+    @Body(new ZodValidationPipe(z.object({ handover: z.boolean() }))) body: { handover: boolean },
+  ): Promise<{ handoverToHuman: boolean }> {
+    const ok = await this.conversations.setHandover(
+      requireOrg(user),
+      leadId,
+      body.handover,
+      await this.scopeFor(user),
+    );
+    if (!ok) throw new NotFoundException('Este lead não tem conversa de WhatsApp.');
+    return { handoverToHuman: body.handover };
   }
 
   /** BROKER vê só os próprios leads; OWNER/ADMIN veem tudo. */

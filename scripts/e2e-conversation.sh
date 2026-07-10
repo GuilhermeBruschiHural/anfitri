@@ -44,5 +44,16 @@ CODE=$(curl -sS -b "$JB" "$API/api/leads/$L2/messages" -o /dev/null -w '%{http_c
 CODE=$(curl -sS -b "$JB" -X POST "$API/api/leads/$L2/messages" -H 'content-type: application/json' -d '{"content":"x"}' -o /dev/null -w '%{http_code}')
 [ "$CODE" = 404 ] && ok "BROKER registra nota em lead alheio → 404" || bad "esperava 404, veio $CODE"
 
+echo "== Atendimento (handover IA↔humano) =="
+A=$(curl -sS -b "$JARA" "$API/api/leads/$L1/attendance")
+[ "$(echo "$A" | jget '.hasWhatsapp')" = "false" ] && ok "attendance: sem WhatsApp → hasWhatsapp=false" || bad "hasWhatsapp inesperado: $A"
+[ "$(echo "$A" | jget '.handoverToHuman')" = "false" ] && ok "attendance: IA atende por padrão" || bad "handoverToHuman inesperado"
+CODE=$(curl -sS -b "$JARA" -X PATCH "$API/api/leads/$L1/handover" -H 'content-type: application/json' -d '{"handover":true}' -o /dev/null -w '%{http_code}')
+[ "$CODE" = 404 ] && ok "handover sem conversa de WhatsApp → 404" || bad "esperava 404, veio $CODE"
+CODE=$(curl -sS -b "$JARA" -X PATCH "$API/api/leads/$L1/handover" -H 'content-type: application/json' -d '{"handover":"sim"}' -o /dev/null -w '%{http_code}')
+[ "$CODE" = 400 ] && ok "handover com corpo inválido → 400" || bad "esperava 400, veio $CODE"
+CODE=$(curl -sS -b "$JB" "$API/api/leads/$L2/attendance" -o /dev/null -w '%{http_code}')
+[ "$CODE" = 404 ] && ok "BROKER lê atendimento de lead alheio → 404" || bad "esperava 404, veio $CODE"
+
 echo ""; echo "RESULT: PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" = 0 ] || tail -30 "$TMP/api.log"; exit 0

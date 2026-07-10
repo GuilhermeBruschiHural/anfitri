@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { LEAD_STAGE_LABEL, LEAD_TEMPERATURE_LABEL } from '@imobia/shared';
 import type { MessageTimelineItem } from '@imobia/shared';
 import { AddNoteForm } from '../../../_components/add-note-form';
+import { AttendanceToggle } from '../../../_components/attendance-toggle';
 import { DocumentsPanel } from '../../../_components/documents-panel';
 import { LeadDeleteButton } from '../../../_components/lead-delete-button';
 import { LeadForm } from '../../../_components/lead-form';
@@ -28,14 +29,16 @@ type Lead = {
 };
 
 type Broker = { id: string; name: string };
+type Attendance = { handoverToHuman: boolean; handoverReason: string | null; hasWhatsapp: boolean };
 
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [lead, brokers, me, messages] = await Promise.all([
+  const [lead, brokers, me, messages, attendance] = await Promise.all([
     serverApiGet<Lead>(`/api/leads/${id}`),
     serverApiGet<Broker[]>('/api/organization/brokers'),
     serverApiGet<{ user: { role: string } }>('/api/me'),
     serverApiGet<MessageTimelineItem[]>(`/api/leads/${id}/messages`),
+    serverApiGet<Attendance>(`/api/leads/${id}/attendance`),
   ]);
   if (!lead) notFound();
   const canManageDocs = me?.user.role === 'OWNER' || me?.user.role === 'ADMIN';
@@ -79,6 +82,16 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           value={lead.lastContactAt ? new Date(lead.lastContactAt).toLocaleString('pt-BR') : '—'}
         />
       </dl>
+
+      {attendance?.hasWhatsapp && (
+        <div className="mt-6">
+          <AttendanceToggle
+            leadId={lead.id}
+            handoverToHuman={attendance.handoverToHuman}
+            handoverReason={attendance.handoverReason}
+          />
+        </div>
+      )}
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="font-display text-base font-semibold text-slate-900">Histórico</h2>
