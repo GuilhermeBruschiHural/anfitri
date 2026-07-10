@@ -1,11 +1,10 @@
 # INBOX — Itens pendentes de validação
 
-Última atualização: 2026-06-16
+Última atualização: 2026-07-10
 
 ## Bloqueantes (alta prioridade)
 
-- [ ] [System prompt / voz da IA (§2.3)](pending-validation/2026-07-09-01-ia-system-prompt-voz.md) — personalidade, saudação, disclaimer LGPD, quando escalar. A infra do agente já está sendo construída com placeholder + mock; **go-live depende disto**.
-- [ ] [Modelo de IA, custo e credenciais (Anthropic/Meta)](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md) — `ANTHROPIC_API_KEY`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `ENCRYPTION_KEY` (≥32B), modelo default e tetos de custo. Sem isso o atendimento roda só em mock.
+- [ ] **Credenciais Meta** (você já tem Anthropic + Encryption): falta obter e me passar `META_APP_SECRET` e `META_WEBHOOK_VERIFY_TOKEN`. Só o webhook do WhatsApp em produção depende disto — o resto do MVP segue em mock. Ver [pending-validation/2026-07-09-02](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md).
 
 ## Não bloqueantes
 
@@ -14,6 +13,8 @@
 - [ ] [Política LGPD para documentos sensíveis (RG/CPF)](pending-validation/2026-06-16-01-lgpd-documentos-sensiveis.md) — retenção, restrição de acesso, auditoria de download e criptografia do acervo. Módulo 3 já funcional; isto refina o tratamento de dados sensíveis antes do lançamento.
 
 ## Resolvidos recentemente
+
+- [x] **System prompt / voz da IA (§2.3)** → validado 2026-07-10 ([docs/validated](validated/2026-07-10-ia-system-prompt-voz.md)). Voz/personalidade/escalonamento aprovados; o **texto exato do disclaimer LGPD** segue no item de textos legais (jurídico).
 
 - [x] **Token/bucket R2** → resolvido (o nome do bucket no `.env` estava `imobia-dev`, o real é `imobi-dev`). Upload de fotos funcionando.
 - [x] Identidade visual → **direção aprovada** (branco + verde + tech/HUD). Ver [docs/validated](validated/2026-06-08-01-identidade-visual.md).

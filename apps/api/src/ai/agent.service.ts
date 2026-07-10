@@ -66,7 +66,11 @@ export class AgentService {
     try {
       result = await runAgent({
         provider: this.llm,
-        system: buildSystemPrompt({ organizationName: conv.organization.name, leadName: conv.lead.name }),
+        system: buildSystemPrompt({
+          organizationName: conv.organization.name,
+          leadName: conv.lead.name,
+          isFirstMessage: messages.length <= 1,
+        }),
         messages,
         tools: this.tools,
         ctx: { organizationId: conv.organizationId, leadId: conv.leadId, conversationId },
