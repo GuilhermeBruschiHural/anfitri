@@ -21,9 +21,12 @@ export class AgentService {
   private readonly logger = new Logger(AgentService.name);
 
   constructor(
-    private readonly config: ConfigService,
-    private readonly conversations: ConversationService,
-    private readonly encryption: EncryptionService,
+    // @Inject explícito em todos os params: sob o esbuild (tsx dev), misturar
+    // params sem decorator com params @Inject(Symbol) emite paramtypes
+    // inconsistentes e o 1º (ConfigService) vinha como undefined no boot.
+    @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(ConversationService) private readonly conversations: ConversationService,
+    @Inject(EncryptionService) private readonly encryption: EncryptionService,
     @Inject(LLM_PROVIDER) private readonly llm: LlmProvider,
     @Inject(WHATSAPP_CLIENT) private readonly whatsapp: WhatsappClient,
     @Inject(AGENT_TOOLS) private readonly tools: AgentTool[],
