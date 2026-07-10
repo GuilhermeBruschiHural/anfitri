@@ -31,6 +31,7 @@ vi.mock('@imobia/database', () => ({
 import { handoverTool } from './handover.tool';
 import { propertyDetailTool } from './property-detail.tool';
 import { propertySearchTool } from './property-search.tool';
+import { scheduleVisitTool } from './schedule-visit.tool';
 
 const ctx: ToolContext = { organizationId: 'org-1', leadId: 'lead-1', conversationId: 'conv-1' };
 
@@ -71,6 +72,16 @@ describe('tools do agente', () => {
       m.propFindMany.mockResolvedValue([]);
       expect(await propertySearchTool.execute({}, ctx)).toMatch(/nenhum imóvel/i);
     });
+
+    it('maxPriceBRL vira teto em centavos (venda OU locação)', async () => {
+      m.propFindMany.mockResolvedValue([]);
+      await propertySearchTool.execute({ maxPriceBRL: 5000 }, ctx);
+      const where = m.propFindMany.mock.calls[0]![0].where as { OR?: unknown[] };
+      expect(where.OR).toEqual([
+        { salePriceCents: { lte: 500000n } },
+        { rentPriceCents: { lte: 500000n } },
+      ]);
+    });
   });
 
   describe('propertyDetailTool', () => {
@@ -86,6 +97,31 @@ describe('tools do agente', () => {
     it('imóvel não disponível é sinalizado', async () => {
       m.propFindFirst.mockResolvedValue({ title: 'Casa', status: 'SOLD', neighborhood: 'X', city: 'Y', state: 'SP' });
       expect(await propertyDetailTool.execute({ internalCode: 'X' }, ctx)).toMatch(/não está mais disponível/i);
+    });
+  });
+
+  describe('scheduleVisitTool', () => {
+    it('valida o imóvel na org e registra handover com a preferência', async () => {
+      m.propFindFirst.mockResolvedValue({ title: 'Apto Itaim', internalCode: 'AP1', status: 'AVAILABLE' });
+      m.convUpdate.mockResolvedValue({});
+      const out = await scheduleVisitTool.execute(
+        { internalCode: 'AP1', preferredTime: 'sábado de manhã' },
+        ctx,
+      );
+      const pwhere = m.propFindFirst.mock.calls[0]![0].where as Record<string, unknown>;
+      expect(pwhere.organizationId).toBe('org-1'); // escopo do ctx
+      const arg = m.convUpdate.mock.calls[0]![0] as { where: { id: string }; data: Record<string, unknown> };
+      expect(arg.where).toEqual({ id: 'conv-1' });
+      expect(arg.data.handoverToHuman).toBe(true);
+      expect(String(arg.data.handoverReason)).toContain('sábado de manhã');
+      expect(out).toMatch(/corretor vai confirmar/i);
+    });
+
+    it('imóvel inexistente não agenda nem faz handover', async () => {
+      m.propFindFirst.mockResolvedValue(null);
+      const out = await scheduleVisitTool.execute({ internalCode: 'X' }, ctx);
+      expect(m.convUpdate).not.toHaveBeenCalled();
+      expect(out).toMatch(/não encontrei/i);
     });
   });
 

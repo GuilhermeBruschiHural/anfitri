@@ -14,6 +14,7 @@ import { AGENT_TOOLS, LLM_PROVIDER, WHATSAPP_CLIENT } from './ai.tokens';
 import { handoverTool } from './tools/handover.tool';
 import { propertyDetailTool } from './tools/property-detail.tool';
 import { propertySearchTool } from './tools/property-search.tool';
+import { scheduleVisitTool } from './tools/schedule-visit.tool';
 
 /**
  * Módulo da camada de IA/SDR. Seleciona o provider de LLM e o cliente de WhatsApp
@@ -24,7 +25,10 @@ import { propertySearchTool } from './tools/property-search.tool';
   imports: [ConfigModule, ConversationModule],
   providers: [
     AgentService,
-    { provide: AGENT_TOOLS, useValue: [propertySearchTool, propertyDetailTool, handoverTool] },
+    {
+      provide: AGENT_TOOLS,
+      useValue: [propertySearchTool, propertyDetailTool, scheduleVisitTool, handoverTool],
+    },
     {
       provide: LLM_PROVIDER,
       inject: [ConfigService],

@@ -9,6 +9,7 @@ const argsSchema = z.object({
   neighborhood: z.string().trim().min(1).optional(),
   city: z.string().trim().min(1).optional(),
   minBedrooms: z.number().int().min(0).optional(),
+  maxPriceBRL: z.number().positive().optional(),
 });
 
 const priceLabel = (sale: bigint | null, rent: bigint | null): string => {
@@ -35,6 +36,7 @@ export const propertySearchTool: AgentTool = {
       neighborhood: { type: 'string', description: 'Bairro' },
       city: { type: 'string', description: 'Cidade' },
       minBedrooms: { type: 'integer', description: 'Mínimo de dormitórios' },
+      maxPriceBRL: { type: 'number', description: 'Preço máximo em reais (venda ou locação)' },
     },
   },
 
@@ -52,6 +54,11 @@ export const propertySearchTool: AgentTool = {
     if (a.neighborhood) where.neighborhood = { contains: a.neighborhood, mode: 'insensitive' };
     if (a.city) where.city = { contains: a.city, mode: 'insensitive' };
     if (a.minBedrooms != null) where.bedrooms = { gte: a.minBedrooms };
+    if (a.maxPriceBRL != null) {
+      const cents = BigInt(Math.round(a.maxPriceBRL * 100));
+      // teto no preço de venda OU de locação (o que existir no imóvel).
+      where.OR = [{ salePriceCents: { lte: cents } }, { rentPriceCents: { lte: cents } }];
+    }
 
     const rows = await prisma.property.findMany({
       where,
