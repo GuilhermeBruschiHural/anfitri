@@ -17,4 +17,5 @@ export * from './validators/lead';
 export * from './validators/document';
 export * from './validators/invitation';
 export * from './validators/message';
+export * from './validators/whatsapp';
 export * from './types';

@@ -9,7 +9,6 @@ import { MetaWhatsappClient, MockWhatsappClient, type WhatsappClient } from '@im
 import { ConfigModule } from '../config/config.module';
 import { ConfigService } from '../config/config.service';
 import { ConversationModule } from '../conversation/conversation.module';
-import { EncryptionService } from '../crypto/encryption.service';
 import { AgentService } from './agent.service';
 import { AGENT_TOOLS, LLM_PROVIDER, WHATSAPP_CLIENT } from './ai.tokens';
 import { handoverTool } from './tools/handover.tool';
@@ -24,7 +23,6 @@ import { propertySearchTool } from './tools/property-search.tool';
 @Module({
   imports: [ConfigModule, ConversationModule],
   providers: [
-    EncryptionService,
     AgentService,
     { provide: AGENT_TOOLS, useValue: [propertySearchTool, propertyDetailTool, handoverTool] },
     {

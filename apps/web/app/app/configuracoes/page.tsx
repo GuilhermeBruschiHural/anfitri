@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PLAN_LIMITS } from '@imobia/shared';
 import { OrganizationForm } from '../../_components/organization-form';
+import { WhatsappConnect } from '../../_components/whatsapp-connect';
 import { serverApiGet } from '../../lib/api-server';
 
 export const metadata: Metadata = { title: 'Configurações — ImobIA' };
@@ -14,12 +15,25 @@ type Org = {
   trialEndsAt: string | null;
 };
 
+type WhatsappAccount = {
+  id: string;
+  phoneNumberId: string;
+  wabaId: string;
+  phoneNumber: string;
+  displayName: string;
+  status: string;
+  connected: boolean;
+} | null;
+
 const planLabel = (plan: string) =>
   (PLAN_LIMITS as Record<string, { label: string } | undefined>)[plan]?.label ?? plan;
 
 export default async function ConfiguracoesPage() {
-  const org = await serverApiGet<Org>('/api/organization');
-  const me = await serverApiGet<{ user: { role: string } }>('/api/me');
+  const [org, me, whatsapp] = await Promise.all([
+    serverApiGet<Org>('/api/organization'),
+    serverApiGet<{ user: { role: string } }>('/api/me'),
+    serverApiGet<WhatsappAccount>('/api/whatsapp/account'),
+  ]);
   const role = me?.user.role ?? 'BROKER';
   const canEdit = role === 'OWNER' || role === 'ADMIN';
 
@@ -37,6 +51,10 @@ export default async function ConfiguracoesPage() {
           initial={{ name: org.name, cnpj: org.cnpj ?? '', primaryColor: org.primaryColor ?? '' }}
           canEdit={canEdit}
         />
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6">
+        <WhatsappConnect account={whatsapp ?? null} canManage={canEdit} />
       </div>
 
       <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6">

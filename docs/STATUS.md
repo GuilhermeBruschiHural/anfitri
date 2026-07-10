@@ -1,5 +1,11 @@
 # STATUS
 
+## 2026-07-10
+
+### Concluído
+- [feat/whatsapp][seg] **Conexão de conta WhatsApp por org (settings)**: `WhatsappAccountService` + `WhatsappAccountController` — `GET /api/whatsapp/account` (qualquer membro, **sem** token), `POST` (OWNER/ADMIN, conecta/atualiza; access token **criptografado** via `EncryptionService`, nunca devolvido), `DELETE` (OWNER/ADMIN, desconecta). `CryptoModule` global. Seção "WhatsApp" no `/app/configuracoes` (conectar/reconectar/desconectar, status). Fecha o gap de conectar o número sem SQL. Testes: 5 (service, incl. token nunca em claro + conflito de número) + e2e `scripts/e2e-whatsapp-connect.sh` 9/9 (conecta → webhook atende o número; token não vaza; desconecta → fail-closed).
+- [feat/ai] **System prompt finalizado (voz validada §2.3)**: tom informal-profissional, disclaimer LGPD na 1ª mensagem, escalonamento nos 4 casos (texto exato do disclaimer segue no jurídico).
+
 ## 2026-07-09
 
 > Base do Módulo 5 (IA/SDR), construída para ser 100% testável **sem credenciais** (mocks). Precede o webhook/agente. Orquestração: design workflow adversarial (5 agentes) definiu a arquitetura (ports+adapters, org resolvido server-side, idempotência por unique, HMAC sobre rawBody).

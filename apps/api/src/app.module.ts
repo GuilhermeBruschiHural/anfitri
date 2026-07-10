@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from './config/config.module';
 import { ConversationModule } from './conversation/conversation.module';
+import { CryptoModule } from './crypto/crypto.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DocumentModule } from './document/document.module';
 import { HealthModule } from './health/health.module';
@@ -19,6 +20,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     // Default folgado por IP; rotas sensíveis apertam via @Throttle (ex.: upload de fotos).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 200 }]),
     ConfigModule,
+    CryptoModule,
     HealthModule,
     AuthModule,
     PropertyModule,
