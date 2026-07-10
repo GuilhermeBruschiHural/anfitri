@@ -106,15 +106,28 @@ describe('LeadService', () => {
 
   it('list aplica filtro de estágio e busca por texto', async () => {
     m.findMany.mockResolvedValue([
-      { id: 'l1', broker: { user: { name: 'Ana' } }, name: 'João', stage: 'NEW' },
+      { id: 'l1', broker: { user: { name: 'Ana' } }, conversations: [], name: 'João', stage: 'NEW' },
     ]);
     const res = await service.list('org-1', { stage: 'NEW' as never, q: 'joão' });
     const where = m.findMany.mock.calls[0]![0].where as Record<string, unknown>;
     expect(where.organizationId).toBe('org-1');
     expect(where.stage).toBe('NEW');
     expect(where.OR).toBeTruthy();
-    expect(res[0]).toMatchObject({ id: 'l1', brokerName: 'Ana' });
+    expect(res[0]).toMatchObject({ id: 'l1', brokerName: 'Ana', handoverToHuman: false });
     expect(res[0]).not.toHaveProperty('broker');
+    expect(res[0]).not.toHaveProperty('conversations');
+  });
+
+  it('list expõe handoverToHuman da conversa de WhatsApp e filtra por attention', async () => {
+    m.findMany.mockResolvedValue([
+      { id: 'l1', broker: null, conversations: [{ handoverToHuman: true }], stage: 'NEW' },
+    ]);
+    const res = await service.list('org-1', { attention: 'handover' as never });
+    expect(res[0]!.handoverToHuman).toBe(true);
+    const where = m.findMany.mock.calls[0]![0].where as Record<string, unknown>;
+    expect(where.conversations).toEqual({
+      some: { whatsappAccountId: { not: null }, handoverToHuman: true },
+    });
   });
 
   it('remove faz soft delete (deletedAt)', async () => {

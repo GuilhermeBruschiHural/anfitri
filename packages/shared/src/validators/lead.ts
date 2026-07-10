@@ -73,6 +73,8 @@ export const leadQuerySchema = z.object({
   stage: z.preprocess(emptyToUndefined, z.nativeEnum(LeadStage).optional()),
   temperature: z.preprocess(emptyToUndefined, z.nativeEnum(LeadTemperature).optional()),
   brokerId: z.preprocess(emptyToUndefined, z.string().optional()),
+  // "handover" = apenas leads cujo atendimento de WhatsApp foi escalado para humano.
+  attention: z.preprocess(emptyToUndefined, z.enum(['handover']).optional()),
 });
 
 export type LeadQuery = z.output<typeof leadQuerySchema>;

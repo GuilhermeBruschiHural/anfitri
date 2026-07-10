@@ -45,16 +45,29 @@ const SUMMARY_SELECT = {
   lastContactAt: true,
   // O nome do corretor vive no User relacionado (Broker não tem `name`).
   broker: { select: { user: { select: { name: true } } } },
+  // Conversa de WhatsApp (uma por lead) para expor o estado de handover no pipeline.
+  conversations: {
+    where: { whatsappAccountId: { not: null } },
+    select: { handoverToHuman: true },
+    take: 1,
+  },
 } satisfies Prisma.LeadSelect;
 
 type LeadRow = Prisma.LeadGetPayload<{ select: typeof SUMMARY_SELECT }>;
 
-/** Lead com o nome do corretor achatado (sem o objeto `broker` aninhado). */
-export type LeadSummary = Omit<LeadRow, 'broker'> & { brokerName: string | null };
+/** Lead com o nome do corretor achatado e o estado de atendimento (handover). */
+export type LeadSummary = Omit<LeadRow, 'broker' | 'conversations'> & {
+  brokerName: string | null;
+  handoverToHuman: boolean;
+};
 
 const flatten = (row: LeadRow): LeadSummary => {
-  const { broker, ...rest } = row;
-  return { ...rest, brokerName: broker?.user?.name ?? null };
+  const { broker, conversations, ...rest } = row;
+  return {
+    ...rest,
+    brokerName: broker?.user?.name ?? null,
+    handoverToHuman: conversations[0]?.handoverToHuman ?? false,
+  };
 };
 
 /**
@@ -129,6 +142,10 @@ export class LeadService {
     if (query.temperature) where.temperature = query.temperature;
     // O filtro por corretor da query só vale para quem não está restrito (OWNER/ADMIN).
     if (query.brokerId && restrictBrokerId == null) where.brokerId = query.brokerId;
+    // Apenas leads com atendimento de WhatsApp escalado para humano.
+    if (query.attention === 'handover') {
+      where.conversations = { some: { whatsappAccountId: { not: null }, handoverToHuman: true } };
+    }
     if (query.q) {
       where.OR = [
         { name: { contains: query.q, mode: 'insensitive' } },

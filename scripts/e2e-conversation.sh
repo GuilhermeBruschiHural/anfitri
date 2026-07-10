@@ -55,5 +55,10 @@ CODE=$(curl -sS -b "$JARA" -X PATCH "$API/api/leads/$L1/handover" -H 'content-ty
 CODE=$(curl -sS -b "$JB" "$API/api/leads/$L2/attendance" -o /dev/null -w '%{http_code}')
 [ "$CODE" = 404 ] && ok "BROKER lê atendimento de lead alheio → 404" || bad "esperava 404, veio $CODE"
 
+echo "== Pipeline: campo handoverToHuman + filtro attention=handover =="
+LST=$(curl -sS -b "$JARA" "$API/api/leads")
+[ "$(echo "$LST" | jget '[0].handoverToHuman')" = "false" ] && ok "lead sem WhatsApp → handoverToHuman=false no pipeline" || bad "handoverToHuman ausente/inesperado"
+[ "$(curl -sS -b "$JARA" "$API/api/leads?attention=handover" | jget '.length')" = "0" ] && ok "filtro attention=handover sem escalados → vazio" || bad "attention filtrou errado"
+
 echo ""; echo "RESULT: PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" = 0 ] || tail -30 "$TMP/api.log"; exit 0

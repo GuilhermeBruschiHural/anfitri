@@ -16,6 +16,7 @@ type LeadRow = {
   temperature: string;
   source: string | null;
   brokerName: string | null;
+  handoverToHuman: boolean;
   createdAt: string;
 };
 
@@ -35,10 +36,12 @@ export default async function LeadsPage({
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q : '';
   const brokerId = typeof sp.brokerId === 'string' ? sp.brokerId : '';
+  const attention = sp.attention === 'handover' ? 'handover' : '';
 
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (brokerId) params.set('brokerId', brokerId);
+  if (attention) params.set('attention', attention);
   const query = params.toString();
 
   const [leads, brokers] = await Promise.all([
@@ -52,7 +55,14 @@ export default async function LeadsPage({
     const bucket = byStage.get(lead.stage);
     if (bucket) bucket.push(lead);
   }
-  const hasFilters = Boolean(q || brokerId);
+  const hasFilters = Boolean(q || brokerId || attention);
+
+  // Link do filtro "Aguardando corretor" preservando busca/corretor selecionados.
+  const attnParams = new URLSearchParams();
+  if (q) attnParams.set('q', q);
+  if (brokerId) attnParams.set('brokerId', brokerId);
+  if (!attention) attnParams.set('attention', 'handover');
+  const attnHref = `/app/leads${attnParams.toString() ? `?${attnParams.toString()}` : ''}`;
 
   return (
     <div>
@@ -65,7 +75,18 @@ export default async function LeadsPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={attnHref}
+            className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
+              attention
+                ? 'border-amber-300 bg-amber-50 text-amber-800'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:text-amber-700'
+            }`}
+          >
+            {attention ? '✓ Aguardando corretor' : '⏳ Aguardando corretor'}
+          </Link>
           <form method="get" className="flex items-center gap-2">
+            {attention && <input type="hidden" name="attention" value="handover" />}
             <input
               name="q"
               defaultValue={q}
@@ -152,6 +173,11 @@ export default async function LeadsPage({
                         </span>
                       </div>
                       {lead.name && <p className="text-xs text-slate-400">{lead.phoneE164}</p>}
+                      {lead.handoverToHuman && (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                          👤 Aguardando corretor
+                        </span>
+                      )}
                       <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-slate-400">
                         {lead.source && <span>via {lead.source}</span>}
                         {lead.brokerName && <span>· {lead.brokerName}</span>}
