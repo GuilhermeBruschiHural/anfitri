@@ -130,10 +130,25 @@ async function loadData(): Promise<SeedData> {
   return JSON.parse(readFileSync(file, 'utf-8')) as SeedData;
 }
 
-async function main() {
-  const data = await loadData();
+/**
+ * Resolve a organização/dono alvo do seed.
+ * - `SEED_TARGET_EMAIL=<email>`: popula a org de um usuário JÁ EXISTENTE (ex.: sua
+ *   conta de teste). NÃO altera a senha dele.
+ * - sem env: cria/usa a org demo (`imobiliaria-demo`) com login próprio.
+ */
+async function resolveOrgAndOwner() {
+  const targetEmail = process.env.SEED_TARGET_EMAIL?.toLowerCase().trim();
+  if (targetEmail) {
+    const owner = await prisma.user.findUnique({ where: { email: targetEmail } });
+    if (!owner?.organizationId) {
+      throw new Error(`SEED_TARGET_EMAIL="${targetEmail}" não encontrado ou sem organização.`);
+    }
+    const org = await prisma.organization.findUnique({ where: { id: owner.organizationId } });
+    if (!org) throw new Error(`Organização do usuário ${targetEmail} não encontrada.`);
+    console.log(`Alvo: org existente "${org.name}" (dono ${owner.email}) — senha NÃO alterada.`);
+    return { org, owner, isDemo: false };
+  }
 
-  // 1) Organização demo
   const org = await prisma.organization.upsert({
     where: { slug: DEMO_SLUG },
     update: { name: 'Imobiliária Demo', primaryColor: '#0F6E56' },
@@ -148,14 +163,21 @@ async function main() {
       primaryColor: '#0F6E56',
     },
   });
-
-  // 2) Dono (login real) + conta credencial (senha via scrypt do BetterAuth)
   const owner = await prisma.user.upsert({
     where: { email: DEMO_OWNER_EMAIL },
     update: { organizationId: org.id, role: 'OWNER', emailVerified: true },
     create: { email: DEMO_OWNER_EMAIL, name: 'Maurício Andrade', emailVerified: true, role: 'OWNER', organizationId: org.id },
   });
   await ensureCredential(owner.id);
+  return { org, owner, isDemo: true };
+}
+
+async function main() {
+  const data = await loadData();
+
+  // 1+2) Organização e dono (demo próprio OU org existente via SEED_TARGET_EMAIL)
+  const { org, owner, isDemo } = await resolveOrgAndOwner();
+
   const ownerBroker = await prisma.broker.upsert({
     where: { userId: owner.id },
     update: { organizationId: org.id },
@@ -165,7 +187,8 @@ async function main() {
   // 3) Corretores (também logáveis com a senha demo)
   const brokers = [ownerBroker];
   for (const b of data.brokers ?? []) {
-    const email = (b.email && b.email.includes('@') ? b.email : `${slug(b.name)}@demo.imobia.com.br`).toLowerCase();
+    // E-mail escopado por org: evita "roubar" um corretor de outra org no upsert.
+    const email = `${slug(b.name)}.${slug(org.slug)}@corretor.demo`.toLowerCase();
     const u = await prisma.user.upsert({
       where: { email },
       update: { organizationId: org.id, role: 'BROKER' },
@@ -390,9 +413,13 @@ async function main() {
     prisma.lead.count({ where: { organizationId: org.id } }),
     prisma.document.count({ where: { organizationId: org.id } }),
   ]);
-  console.log('\n✅ Seed demo concluído');
+  console.log('\n✅ Seed concluído');
   console.log(`   Org: ${org.name} (${org.slug})`);
-  console.log(`   Login: ${DEMO_OWNER_EMAIL} / ${DEMO_PASSWORD}`);
+  console.log(
+    isDemo
+      ? `   Login: ${DEMO_OWNER_EMAIL} / ${DEMO_PASSWORD}`
+      : `   Login: ${owner.email} (sua senha atual — não alterada)`,
+  );
   console.log(`   Equipe: ${brokers.length} corretores | Imóveis: ${props} | Leads: ${leadsN}`);
   console.log(`   Conversas: ${convCount} (${msgCount} mensagens) | Documentos: ${docs} | Visitas: ${visitCount}\n`);
 }
