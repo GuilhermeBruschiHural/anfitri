@@ -6,6 +6,7 @@ import {
   PROPERTY_TYPE_LABELS,
   centsToBRL,
 } from '@imobia/shared';
+import { PropertyImport } from '../../_components/property-import';
 import { serverApiGet } from '../../lib/api-server';
 
 export const metadata: Metadata = { title: 'Imóveis — ImobIA' };
@@ -59,25 +60,32 @@ export default async function ImoveisPage({
   const qs = params.toString();
   const hasFilters = qs.length > 0;
 
-  const properties =
-    (await serverApiGet<PropertyRow[]>(`/api/properties${hasFilters ? `?${qs}` : ''}`)) ?? [];
+  const [properties, me] = await Promise.all([
+    serverApiGet<PropertyRow[]>(`/api/properties${hasFilters ? `?${qs}` : ''}`),
+    serverApiGet<{ user: { role: string } }>('/api/me'),
+  ]);
+  const rows = properties ?? [];
+  const canImport = me?.user.role === 'OWNER' || me?.user.role === 'ADMIN';
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900">Imóveis</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {properties.length} {properties.length === 1 ? 'imóvel' : 'imóveis'}
+            {rows.length} {rows.length === 1 ? 'imóvel' : 'imóveis'}
             {hasFilters ? ' (filtrado)' : ' na carteira'}.
           </p>
         </div>
-        <Link
-          href="/app/imoveis/novo"
-          className="btn-glow rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground"
-        >
-          + Novo imóvel
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {canImport && <PropertyImport />}
+          <Link
+            href="/app/imoveis/novo"
+            className="btn-glow whitespace-nowrap rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-brand-foreground"
+          >
+            + Novo imóvel
+          </Link>
+        </div>
       </div>
 
       {/* Busca e filtros (form GET) */}
@@ -125,7 +133,7 @@ export default async function ImoveisPage({
         )}
       </form>
 
-      {properties.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <p className="text-slate-600">
             {hasFilters
@@ -155,7 +163,7 @@ export default async function ImoveisPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {properties.map((p) => (
+              {rows.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <Link href={`/app/imoveis/${p.id}`} className="font-medium text-brand hover:underline">

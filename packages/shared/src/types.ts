@@ -10,13 +10,19 @@ export type MessageTimelineItem = {
   sentAt: string;
 };
 
-/** Resultado de uma importação de leads via CSV. */
-export type LeadImportSummary = {
+/** Resultado de uma importação via CSV (linhas gravadas, puladas e erros por linha). */
+export type ImportSummary = {
   imported: number;
-  /** Linhas puladas por telefone duplicado (já existente na org ou repetido no arquivo). */
+  /** Linhas puladas por duplicidade (já existente na org ou repetida no arquivo). */
   skipped: number;
   errors: { line: number; reason: string }[];
 };
+
+/** Resultado de uma importação de leads via CSV. */
+export type LeadImportSummary = ImportSummary;
+
+/** Resultado de uma importação de imóveis via CSV. */
+export type PropertyImportSummary = ImportSummary;
 
 /** Contrato do Dashboard de Visão Geral (BI básico — docs/functions.md §6). */
 export type DashboardOverview = {

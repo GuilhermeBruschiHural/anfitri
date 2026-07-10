@@ -1,4 +1,6 @@
+import '@fastify/multipart';
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -8,16 +10,22 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import { UserRole } from '@imobia/database';
 import {
   type CreatePropertyData,
+  type PropertyImportSummary,
   type PropertyQuery,
   createPropertySchema,
   propertyQuerySchema,
 } from '@imobia/shared';
+import type { FastifyRequest } from 'fastify';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { SessionGuard, type SessionUser } from '../auth/session.guard';
 import { type PropertySummary, PropertyService } from './property.service';
 
@@ -33,6 +41,21 @@ export class PropertyController {
   ): Promise<{ id: string }> {
     const organizationId = requireOrg(user);
     return this.properties.create(organizationId, body);
+  }
+
+  // Importação em massa via CSV (multipart, campo "file"). Restrito a gestores.
+  @Post('import')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.ADMIN)
+  async importCsv(
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: FastifyRequest,
+  ): Promise<PropertyImportSummary> {
+    const organizationId = requireOrg(user);
+    const file = await req.file();
+    if (!file) throw new BadRequestException('Envie um arquivo CSV no campo "file".');
+    const buffer = await file.toBuffer();
+    return this.properties.importCsv(organizationId, buffer.toString('utf-8'));
   }
 
   @Get()

@@ -8,17 +8,22 @@ const { createMock, findManyMock, findFirstMock, updateMock } = vi.hoisted(() =>
   updateMock: vi.fn(),
 }));
 
-vi.mock('@imobia/database', () => ({
-  prisma: {
-    property: {
-      create: createMock,
-      findMany: findManyMock,
-      findFirst: findFirstMock,
-      update: updateMock,
+vi.mock('@imobia/database', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@imobia/database')>();
+  return {
+    // reaproveita os enums reais (PropertyType/Purpose/Status) que o property-csv usa
+    ...actual,
+    prisma: {
+      property: {
+        create: createMock,
+        findMany: findManyMock,
+        findFirst: findFirstMock,
+        update: updateMock,
+      },
     },
-  },
-  Prisma: { JsonNull: 'JsonNull' },
-}));
+    Prisma: { JsonNull: 'JsonNull' },
+  };
+});
 
 import { PropertyService } from './property.service';
 
@@ -152,5 +157,61 @@ describe('PropertyService', () => {
     findFirstMock.mockResolvedValue(null);
     expect(await service.update('org-1', 'prop-x', baseData)).toBeNull();
     expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  describe('importCsv', () => {
+    it('importa linhas válidas convertendo dinheiro BR e enums pt-BR', async () => {
+      findManyMock.mockResolvedValue([]); // nenhum código existente na org
+      createMock.mockResolvedValue({ id: 'p' });
+      const csv =
+        'codigo,titulo,tipo,finalidade,endereco,bairro,cidade,uf,cep,quartos,valor_venda\n' +
+        'A1,Apto no Centro,Apartamento,Venda,Rua X,Centro,Londrina,pr,86000-000,3,"R$ 450.000,00"\n';
+      const res = await service.importCsv('org-1', csv);
+      expect(res.imported).toBe(1);
+      expect(res.errors).toEqual([]);
+      const data = createMock.mock.calls[0]![0].data as Record<string, unknown>;
+      expect(data.source).toBe('csv-import');
+      expect(data.type).toBe('APARTMENT');
+      expect(data.purpose).toBe('SALE');
+      expect(data.status).toBe('AVAILABLE'); // default do catálogo importado
+      expect(data.state).toBe('PR'); // uf normalizada
+      expect(data.bedrooms).toBe(3);
+      expect(data.salePriceCents).toBe(BigInt(45000000)); // 450.000,00 → centavos
+    });
+
+    it('pula códigos internos duplicados (na org e repetidos no arquivo)', async () => {
+      // "B2" já existe na org
+      findManyMock.mockResolvedValue([{ internalCode: 'B2' }]);
+      createMock.mockResolvedValue({ id: 'p' });
+      const csv =
+        'codigo,titulo,tipo,finalidade,endereco,bairro,cidade,uf,cep\n' +
+        'B2,Casa dup,Casa,Venda,Rua Y,Jd,Londrina,PR,86000-000\n' +
+        'C3,Casa nova,Casa,Venda,Rua Z,Jd,Londrina,PR,86000-000\n' +
+        'c3,Casa repetida no arquivo,Casa,Venda,Rua W,Jd,Londrina,PR,86000-000\n';
+      const res = await service.importCsv('org-1', csv);
+      expect(res.imported).toBe(1); // só C3
+      expect(res.skipped).toBe(2); // B2 (org) + c3 (arquivo, case-insensitive)
+      expect(createMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('reporta erros de linha (tipo desconhecido, faltando campo obrigatório)', async () => {
+      findManyMock.mockResolvedValue([]);
+      createMock.mockResolvedValue({ id: 'p' });
+      const csv =
+        'titulo,tipo,finalidade,endereco,bairro,cidade,uf,cep\n' +
+        'Sem cidade,Casa,Venda,Rua Q,Centro,,PR,86000-000\n' + // cidade vazia → erro do schema
+        'Tipo errado,Nave espacial,Venda,Rua R,Centro,Londrina,PR,86000-000\n'; // tipo inválido
+      const res = await service.importCsv('org-1', csv);
+      expect(res.imported).toBe(0);
+      expect(res.errors).toHaveLength(2);
+      expect(res.errors[1]!.reason).toContain('tipo desconhecido');
+    });
+
+    it('rejeita CSV sem coluna de título', async () => {
+      findManyMock.mockResolvedValue([]);
+      await expect(service.importCsv('org-1', 'tipo,cidade\nCasa,Londrina\n')).rejects.toThrow(
+        /título/,
+      );
+    });
   });
 });

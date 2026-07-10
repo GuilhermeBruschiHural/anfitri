@@ -1,6 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma, prisma } from '@imobia/database';
-import type { CreatePropertyData, PropertyQuery } from '@imobia/shared';
+import {
+  type CreatePropertyData,
+  type PropertyImportSummary,
+  type PropertyQuery,
+  createPropertySchema,
+} from '@imobia/shared';
+import Papa from 'papaparse';
+import {
+  PROPERTY_CSV_FIELDS,
+  PROPERTY_CSV_HEADER_MAP,
+  normalizeHeader,
+  rawRowToInput,
+} from './property-csv';
 
 function toBigInt(value: number | undefined): bigint | null {
   return value != null ? BigInt(value) : null;
@@ -43,6 +55,15 @@ export type PropertyDetail = Omit<PropertyRow, MoneyField> & Record<MoneyField, 
 @Injectable()
 export class PropertyService {
   async create(organizationId: string, data: CreatePropertyData): Promise<{ id: string }> {
+    return this.insert(organizationId, data, 'manual');
+  }
+
+  /** Grava um imóvel convertendo os campos monetários para BigInt. `source` distingue origem. */
+  private async insert(
+    organizationId: string,
+    data: CreatePropertyData,
+    source: string,
+  ): Promise<{ id: string }> {
     const {
       commissions,
       salePriceCents,
@@ -56,11 +77,11 @@ export class PropertyService {
       ...rest
     } = data;
 
-    const created = await prisma.property.create({
+    return prisma.property.create({
       data: {
         ...rest,
         organizationId,
-        source: 'manual',
+        source,
         salePriceCents: toBigInt(salePriceCents),
         rentPriceCents: toBigInt(rentPriceCents),
         condoFeeCents: toBigInt(condoFeeCents),
@@ -73,7 +94,70 @@ export class PropertyService {
       },
       select: { id: true },
     });
-    return created;
+  }
+
+  /**
+   * Importa imóveis de um CSV (cabeçalhos pt-BR, dinheiro em real, enums em
+   * português). Valida cada linha, pula códigos internos duplicados (na org ou
+   * repetidos no arquivo) e reporta os erros por linha. Síncrono — adequado a
+   * catálogos de até alguns milhares de imóveis.
+   */
+  async importCsv(organizationId: string, csv: string): Promise<PropertyImportSummary> {
+    const parsed = Papa.parse<Record<string, string>>(csv, {
+      header: true,
+      skipEmptyLines: 'greedy',
+      // Papa aplica transformHeader duas vezes; na 2ª o nome já vem transformado.
+      transformHeader: (h) =>
+        PROPERTY_CSV_FIELDS.has(h) ? h : (PROPERTY_CSV_HEADER_MAP[normalizeHeader(h)] ?? `__ignore_${h}`),
+    });
+
+    const rows = parsed.data;
+    const fields = parsed.meta.fields ?? [];
+    if (!fields.includes('title')) {
+      throw new BadRequestException('O CSV precisa de uma coluna de título (ex.: "titulo").');
+    }
+    if (rows.length === 0) throw new BadRequestException('CSV sem linhas de dados.');
+    if (rows.length > 5000) throw new BadRequestException('Limite de 5000 linhas por importação.');
+
+    // Dedup por código interno: carrega os já existentes na org (case-insensitive).
+    const existing = await prisma.property.findMany({
+      where: { organizationId, deletedAt: null, internalCode: { not: null } },
+      select: { internalCode: true },
+    });
+    const seenCodes = new Set(
+      existing.map((p) => p.internalCode!.toLowerCase()).filter((c) => c !== ''),
+    );
+
+    const summary: PropertyImportSummary = { imported: 0, skipped: 0, errors: [] };
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const line = i + 2; // +1 cabeçalho, +1 base-1
+      const { input, error } = rawRowToInput(rows[i]!);
+      if (error) {
+        summary.errors.push({ line, reason: error });
+        continue;
+      }
+      const result = createPropertySchema.safeParse(input);
+      if (!result.success) {
+        summary.errors.push({ line, reason: result.error.issues[0]?.message ?? 'linha inválida' });
+        continue;
+      }
+      const code = result.data.internalCode?.toLowerCase();
+      if (code) {
+        if (seenCodes.has(code)) {
+          summary.skipped += 1;
+          continue;
+        }
+        seenCodes.add(code);
+      }
+      try {
+        await this.insert(organizationId, result.data, 'csv-import');
+        summary.imported += 1;
+      } catch {
+        summary.errors.push({ line, reason: 'falha ao salvar' });
+      }
+    }
+    return summary;
   }
 
   /**
