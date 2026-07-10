@@ -1,0 +1,1846 @@
+{
+  "enums": {
+    "PropertyType": [
+      "APARTMENT",
+      "HOUSE",
+      "CONDO_HOUSE",
+      "COMMERCIAL_ROOM",
+      "COMMERCIAL_BUILDING",
+      "LAND",
+      "WAREHOUSE",
+      "FARM",
+      "OTHER"
+    ],
+    "PropertyPurpose": [
+      "SALE",
+      "RENT",
+      "SEASONAL_RENT",
+      "SALE_OR_RENT"
+    ],
+    "PropertyStatus": [
+      "PROVISIONAL",
+      "AVAILABLE",
+      "RESERVED",
+      "UNDER_NEGOTIATION",
+      "SOLD",
+      "RENTED",
+      "UNAVAILABLE"
+    ],
+    "PropertyCategory": [
+      "RESIDENTIAL",
+      "COMMERCIAL",
+      "INDUSTRIAL",
+      "RURAL",
+      "SEASONAL"
+    ],
+    "PropertyCondition": [
+      "NOT_INFORMED",
+      "NEW",
+      "USED",
+      "UNDER_CONSTRUCTION",
+      "OFF_PLAN"
+    ],
+    "StandardLevel": [
+      "NOT_INFORMED",
+      "LOW",
+      "MEDIUM",
+      "HIGH",
+      "LUXURY"
+    ],
+    "LeadStage": [
+      "NEW",
+      "CONTACTED",
+      "QUALIFIED",
+      "PROPOSAL",
+      "VISIT_SCHEDULED",
+      "VISIT_DONE",
+      "NEGOTIATING",
+      "WON",
+      "LOST",
+      "COLD"
+    ],
+    "LeadTemperature": [
+      "COLD",
+      "WARM",
+      "HOT"
+    ],
+    "InterestLevel": [
+      "SHOWN",
+      "CLICKED",
+      "REQUESTED_VISIT",
+      "REJECTED"
+    ],
+    "ConversationStatus": [
+      "ACTIVE",
+      "PAUSED",
+      "CLOSED",
+      "ARCHIVED"
+    ],
+    "MessageDirection": [
+      "INBOUND",
+      "OUTBOUND"
+    ],
+    "MessageChannel": [
+      "WHATSAPP",
+      "INTERNAL",
+      "EMAIL",
+      "SMS"
+    ],
+    "MessageType": [
+      "TEXT",
+      "AUDIO",
+      "IMAGE",
+      "VIDEO",
+      "DOCUMENT",
+      "LOCATION",
+      "TEMPLATE",
+      "INTERACTIVE"
+    ],
+    "MessageSender": [
+      "AI",
+      "HUMAN",
+      "SYSTEM"
+    ],
+    "DocumentCategory": [
+      "CONTRACT",
+      "DEED",
+      "IDENTITY",
+      "PROOF",
+      "PROPERTY_DOC",
+      "MARKETING",
+      "OTHER"
+    ],
+    "VisitStatus": [
+      "SCHEDULED",
+      "CONFIRMED",
+      "HAPPENING",
+      "COMPLETED",
+      "CANCELLED",
+      "NO_SHOW",
+      "RESCHEDULED"
+    ],
+    "VisitOutcome": [
+      "INTERESTED",
+      "NOT_INTERESTED",
+      "WANTS_NEGOTIATE",
+      "WANTS_OTHER_PROPERTIES",
+      "CLOSED_DEAL"
+    ],
+    "WhatsappStatus": [
+      "PENDING",
+      "CONNECTED",
+      "DISCONNECTED",
+      "BANNED",
+      "RATE_LIMITED"
+    ]
+  },
+  "gotchas": [
+    "Valores monetários são BigInt em centavos: Property tem salePriceCents, rentPriceCents, condoFeeCents, iptuYearCents, insuranceFireCents, insuranceTenancyCents, appraisedSaleCents, appraisedRentCents (todos BigInt?). No profile JSON do Lead, budgetMinCents/budgetMaxCents também são inteiros em centavos.",
+    "Lead: exige organizationId e phone e phoneE164 (ambos String NÃO-nulos; phoneE164 no formato +5511999999999). Unique composto @@unique([organizationId, phoneE164]). Campos name/email são opcionais. Defaults: stage=NEW, temperature=COLD, qualificationScore=0, profile={}. Tem soft delete (deletedAt).",
+    "Conversation: mantém stats desnormalizados messageCount (Int @default(0)) e lastMessageAt (DateTime?). Unique @@unique([leadId, whatsappAccountId]); whatsappAccountId opcional (null = canal interno/notas manuais). Default status=ACTIVE, handoverToHuman=false.",
+    "Message: externalId String? @unique (wamid do WhatsApp — chave de idempotência). Obrigatórios: conversationId, direction, type, content. Defaults: channel=WHATSAPP, sentBy=AI, sentAt=now(). aiMetadata é Json? com {model, tokens, latency, tool_calls}.",
+    "LeadInterest: @@unique([leadId, propertyId]), default interest=SHOWN. Tabela N:M lead↔imóvel com metadata.",
+    "Document: default category=OTHER; category IDENTITY sinaliza dado pessoal sensível (RG/CPF) para política LGPD. Vínculos propertyId/leadId opcionais; arquivos no R2 (fileKey, fileName, mimeType, sizeBytes obrigatórios).",
+    "WhatsappAccount: accessTokenEncrypted (@db.Text) e webhookVerifyToken devem estar criptografados em camada de aplicação (AES-256-GCM). phoneNumberId @unique. Default status=PENDING.",
+    "Visit: obrigatórios leadId, propertyId, brokerId, scheduledAt. Defaults: status=SCHEDULED, durationMinutes=60. outcome (VisitOutcome?) só preenchido pós-visita.",
+    "PropertyStatus inclui PROVISIONAL (não confundir com AVAILABLE); default de status de imóvel é PROVISIONAL. PropertyCondition e StandardLevel compartilham o valor NOT_INFORMED.",
+    "Convenção de nomes: enums e models em PascalCase/UPPER_SNAKE no Prisma, mas tabelas mapeadas para snake_case plural via @@map (leads, conversations, messages, documents, visits, whatsapp_accounts)."
+  ],
+  "properties": [
+    {
+      "internalCode": "AP-1012",
+      "title": "Apartamento alto padrão no Itaim Bibi",
+      "type": "APARTMENT",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "São Paulo",
+      "neighborhood": "Itaim Bibi",
+      "address": "Rua Joaquim Floriano",
+      "number": "245",
+      "state": "SP",
+      "zipCode": "04534-011",
+      "bedrooms": 3,
+      "bathrooms": 4,
+      "suites": 3,
+      "parkingSpots": 3,
+      "totalAreaM2": 180,
+      "salePriceBRL": 3200000,
+      "condoFeeBRL": 2800,
+      "description": "Apartamento sofisticado no coração do Itaim, com acabamento de luxo, varanda gourmet e vista deslumbrante. Perto dos melhores restaurantes.",
+      "features": [
+        "varanda gourmet",
+        "piscina",
+        "academia",
+        "elevador",
+        "sacada",
+        "churrasqueira"
+      ],
+      "tags": [
+        "alto padrão",
+        "luxo",
+        "itaim"
+      ]
+    },
+    {
+      "internalCode": "AP-1013",
+      "title": "Apartamento para locação na Vila Olímpia",
+      "type": "APARTMENT",
+      "purpose": "RENT",
+      "status": "AVAILABLE",
+      "city": "São Paulo",
+      "neighborhood": "Vila Olímpia",
+      "address": "Rua Fidêncio Ramos",
+      "number": "830",
+      "state": "SP",
+      "zipCode": "04551-010",
+      "bedrooms": 2,
+      "bathrooms": 2,
+      "suites": 1,
+      "parkingSpots": 2,
+      "totalAreaM2": 88,
+      "rentPriceBRL": 7500,
+      "condoFeeBRL": 1400,
+      "description": "Apartamento mobiliado e moderno na Vila Olímpia, pronto para morar. Prédio com lazer completo e localização privilegiada.",
+      "features": [
+        "mobiliado",
+        "piscina",
+        "academia",
+        "elevador",
+        "sacada",
+        "aceita pet"
+      ],
+      "tags": [
+        "mobiliado",
+        "locação",
+        "vila olimpia"
+      ]
+    },
+    {
+      "internalCode": "AP-1014",
+      "title": "Studio compacto em Pinheiros",
+      "type": "APARTMENT",
+      "purpose": "SALE_OR_RENT",
+      "status": "AVAILABLE",
+      "city": "São Paulo",
+      "neighborhood": "Pinheiros",
+      "address": "Rua dos Pinheiros",
+      "number": "512",
+      "state": "SP",
+      "zipCode": "05422-001",
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "suites": 0,
+      "parkingSpots": 1,
+      "totalAreaM2": 42,
+      "salePriceBRL": 620000,
+      "rentPriceBRL": 3200,
+      "condoFeeBRL": 650,
+      "description": "Studio charmoso e bem localizado em Pinheiros, ideal para jovens profissionais. Próximo ao metrô e à vida noturna do bairro.",
+      "features": [
+        "elevador",
+        "academia",
+        "aceita pet",
+        "mobiliado"
+      ],
+      "tags": [
+        "studio",
+        "investimento",
+        "pinheiros"
+      ]
+    },
+    {
+      "internalCode": "AP-1015",
+      "title": "Apartamento familiar em Moema",
+      "type": "APARTMENT",
+      "purpose": "SALE",
+      "status": "RESERVED",
+      "city": "São Paulo",
+      "neighborhood": "Moema",
+      "address": "Avenida Ibirapuera",
+      "number": "1200",
+      "state": "SP",
+      "zipCode": "04028-000",
+      "bedrooms": 3,
+      "bathrooms": 3,
+      "suites": 1,
+      "parkingSpots": 2,
+      "totalAreaM2": 124,
+      "salePriceBRL": 1450000,
+      "condoFeeBRL": 1600,
+      "description": "Amplo apartamento em Moema, a poucos passos do Parque Ibirapuera. Ótima planta, muito arejado e com lazer completo no condomínio.",
+      "features": [
+        "piscina",
+        "academia",
+        "elevador",
+        "varanda gourmet",
+        "churrasqueira"
+      ],
+      "tags": [
+        "família",
+        "moema",
+        "reservado"
+      ]
+    },
+    {
+      "internalCode": "AP-1016",
+      "title": "Cobertura duplex no Tatuapé",
+      "type": "APARTMENT",
+      "purpose": "SALE",
+      "status": "UNDER_NEGOTIATION",
+      "city": "São Paulo",
+      "neighborhood": "Tatuapé",
+      "address": "Rua Tuiuti",
+      "number": "755",
+      "state": "SP",
+      "zipCode": "03307-000",
+      "bedrooms": 4,
+      "bathrooms": 5,
+      "suites": 2,
+      "parkingSpots": 3,
+      "totalAreaM2": 260,
+      "salePriceBRL": 2100000,
+      "condoFeeBRL": 2200,
+      "description": "Cobertura duplex espetacular no Tatuapé com terraço privativo, churrasqueira e vista panorâmica. Lazer completo e segurança 24h.",
+      "features": [
+        "cobertura",
+        "churrasqueira",
+        "piscina",
+        "academia",
+        "varanda gourmet",
+        "sacada"
+      ],
+      "tags": [
+        "cobertura",
+        "duplex",
+        "tatuapé"
+      ]
+    },
+    {
+      "internalCode": "CA-2031",
+      "title": "Casa térrea em Campinas",
+      "type": "HOUSE",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "Campinas",
+      "neighborhood": "Cambuí",
+      "address": "Rua Coronel Quirino",
+      "number": "420",
+      "state": "SP",
+      "zipCode": "13025-002",
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "suites": 1,
+      "parkingSpots": 2,
+      "totalAreaM2": 210,
+      "salePriceBRL": 890000,
+      "description": "Casa térrea espaçosa no Cambuí, com quintal amplo e área gourmet. Bairro nobre e arborizado, perto de tudo.",
+      "features": [
+        "churrasqueira",
+        "quintal",
+        "aceita pet"
+      ],
+      "tags": [
+        "casa",
+        "campinas",
+        "cambuí"
+      ]
+    },
+    {
+      "internalCode": "CA-2032",
+      "title": "Casa para locação em Curitiba",
+      "type": "HOUSE",
+      "purpose": "RENT",
+      "status": "AVAILABLE",
+      "city": "Curitiba",
+      "neighborhood": "Batel",
+      "address": "Rua Bruno Filgueira",
+      "number": "1580",
+      "state": "PR",
+      "zipCode": "80240-220",
+      "bedrooms": 4,
+      "bathrooms": 3,
+      "suites": 2,
+      "parkingSpots": 4,
+      "totalAreaM2": 320,
+      "rentPriceBRL": 9500,
+      "condoFeeBRL": 0,
+      "description": "Casa ampla e bem conservada no Batel, ideal para famílias grandes. Jardim, garagem para 4 carros e ótima vizinhança.",
+      "features": [
+        "quintal",
+        "churrasqueira",
+        "aceita pet"
+      ],
+      "tags": [
+        "casa",
+        "curitiba",
+        "batel"
+      ]
+    },
+    {
+      "internalCode": "CA-2033",
+      "title": "Sobrado em Londrina",
+      "type": "HOUSE",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "Londrina",
+      "neighborhood": "Gleba Palhano",
+      "address": "Rua Senador Souza Naves",
+      "number": "640",
+      "state": "PR",
+      "zipCode": "86050-030",
+      "bedrooms": 3,
+      "bathrooms": 3,
+      "suites": 1,
+      "parkingSpots": 2,
+      "totalAreaM2": 180,
+      "salePriceBRL": 720000,
+      "description": "Sobrado moderno na Gleba Palhano, região que mais cresce em Londrina. Acabamento fino e espaços integrados.",
+      "features": [
+        "churrasqueira",
+        "quintal",
+        "sacada"
+      ],
+      "tags": [
+        "sobrado",
+        "londrina"
+      ]
+    },
+    {
+      "internalCode": "CH-2501",
+      "title": "Casa em condomínio fechado em Maringá",
+      "type": "CONDO_HOUSE",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "Maringá",
+      "neighborhood": "Zona 7",
+      "address": "Avenida Colombo",
+      "number": "9100",
+      "state": "PR",
+      "zipCode": "87020-000",
+      "bedrooms": 4,
+      "bathrooms": 4,
+      "suites": 3,
+      "parkingSpots": 4,
+      "totalAreaM2": 380,
+      "salePriceBRL": 1650000,
+      "condoFeeBRL": 900,
+      "description": "Casa de alto padrão em condomínio fechado com segurança 24h, piscina e área de lazer completa. Requinte e conforto para toda a família.",
+      "features": [
+        "piscina",
+        "churrasqueira",
+        "academia",
+        "quintal",
+        "varanda gourmet"
+      ],
+      "tags": [
+        "condomínio",
+        "alto padrão",
+        "maringá"
+      ]
+    },
+    {
+      "internalCode": "CH-2502",
+      "title": "Casa em condomínio em Campinas",
+      "type": "CONDO_HOUSE",
+      "purpose": "SALE_OR_RENT",
+      "status": "AVAILABLE",
+      "city": "Campinas",
+      "neighborhood": "Alphaville",
+      "address": "Alameda das Palmeiras",
+      "number": "88",
+      "state": "SP",
+      "zipCode": "13098-321",
+      "bedrooms": 4,
+      "bathrooms": 5,
+      "suites": 4,
+      "parkingSpots": 4,
+      "totalAreaM2": 420,
+      "salePriceBRL": 2450000,
+      "rentPriceBRL": 11000,
+      "condoFeeBRL": 1200,
+      "description": "Mansão em condomínio de luxo Alphaville Campinas, com piscina, home theater e amplo jardim. Segurança e sofisticação incomparáveis.",
+      "features": [
+        "piscina",
+        "churrasqueira",
+        "academia",
+        "varanda gourmet",
+        "quintal"
+      ],
+      "tags": [
+        "luxo",
+        "condomínio",
+        "alphaville"
+      ]
+    },
+    {
+      "internalCode": "CH-2503",
+      "title": "Casa em condomínio em Curitiba",
+      "type": "CONDO_HOUSE",
+      "purpose": "SALE",
+      "status": "SOLD",
+      "city": "Curitiba",
+      "neighborhood": "Santa Felicidade",
+      "address": "Rua Via Vêneto",
+      "number": "330",
+      "state": "PR",
+      "zipCode": "82015-100",
+      "bedrooms": 3,
+      "bathrooms": 3,
+      "suites": 2,
+      "parkingSpots": 3,
+      "totalAreaM2": 260,
+      "salePriceBRL": 1350000,
+      "condoFeeBRL": 750,
+      "description": "Casa aconchegante em condomínio arborizado em Santa Felicidade. Vendida recentemente, referência de negócio bem-sucedido na região.",
+      "features": [
+        "piscina",
+        "churrasqueira",
+        "quintal"
+      ],
+      "tags": [
+        "condomínio",
+        "vendido",
+        "curitiba"
+      ]
+    },
+    {
+      "internalCode": "SL-3007",
+      "title": "Sala comercial na Vila Olímpia",
+      "type": "COMMERCIAL_ROOM",
+      "purpose": "RENT",
+      "status": "AVAILABLE",
+      "city": "São Paulo",
+      "neighborhood": "Vila Olímpia",
+      "address": "Rua Gomes de Carvalho",
+      "number": "1500",
+      "state": "SP",
+      "zipCode": "04547-005",
+      "bedrooms": 0,
+      "bathrooms": 2,
+      "suites": 0,
+      "parkingSpots": 2,
+      "totalAreaM2": 75,
+      "rentPriceBRL": 6800,
+      "condoFeeBRL": 1900,
+      "description": "Sala comercial em edifício corporativo triple A na Vila Olímpia. Infraestrutura completa, ar-condicionado central e ótima localização.",
+      "features": [
+        "ar-condicionado",
+        "elevador",
+        "recepção"
+      ],
+      "tags": [
+        "comercial",
+        "laje",
+        "vila olimpia"
+      ]
+    },
+    {
+      "internalCode": "SL-3008",
+      "title": "Conjunto comercial no Itaim",
+      "type": "COMMERCIAL_ROOM",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "São Paulo",
+      "neighborhood": "Itaim Bibi",
+      "address": "Avenida Brigadeiro Faria Lima",
+      "number": "2200",
+      "state": "SP",
+      "zipCode": "01452-000",
+      "bedrooms": 0,
+      "bathrooms": 2,
+      "suites": 0,
+      "parkingSpots": 3,
+      "totalAreaM2": 120,
+      "salePriceBRL": 2800000,
+      "condoFeeBRL": 2400,
+      "description": "Conjunto comercial na Faria Lima, endereço mais valorizado para negócios em São Paulo. Alto padrão e liquidez garantida.",
+      "features": [
+        "ar-condicionado",
+        "elevador",
+        "recepção"
+      ],
+      "tags": [
+        "comercial",
+        "faria lima",
+        "investimento"
+      ]
+    },
+    {
+      "internalCode": "PC-3501",
+      "title": "Prédio comercial em Londrina",
+      "type": "COMMERCIAL_BUILDING",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "Londrina",
+      "neighborhood": "Centro",
+      "address": "Avenida Higienópolis",
+      "number": "1400",
+      "state": "PR",
+      "zipCode": "86020-080",
+      "bedrooms": 0,
+      "bathrooms": 8,
+      "suites": 0,
+      "parkingSpots": 20,
+      "totalAreaM2": 1800,
+      "salePriceBRL": 6500000,
+      "description": "Edifício comercial completo no centro de Londrina, com múltiplos andares, elevadores e estacionamento próprio. Ideal para sede corporativa.",
+      "features": [
+        "elevador",
+        "ar-condicionado",
+        "estacionamento"
+      ],
+      "tags": [
+        "prédio",
+        "comercial",
+        "londrina"
+      ]
+    },
+    {
+      "internalCode": "PC-3502",
+      "title": "Prédio comercial para renda em Pinheiros",
+      "type": "COMMERCIAL_BUILDING",
+      "purpose": "RENT",
+      "status": "RENTED",
+      "city": "São Paulo",
+      "neighborhood": "Pinheiros",
+      "address": "Rua Butantã",
+      "number": "300",
+      "state": "SP",
+      "zipCode": "05424-000",
+      "bedrooms": 0,
+      "bathrooms": 6,
+      "suites": 0,
+      "parkingSpots": 12,
+      "totalAreaM2": 900,
+      "rentPriceBRL": 12000,
+      "condoFeeBRL": 0,
+      "description": "Prédio comercial locado em Pinheiros, excelente investimento de renda com contrato vigente. Localização estratégica próxima ao metrô.",
+      "features": [
+        "elevador",
+        "estacionamento",
+        "ar-condicionado"
+      ],
+      "tags": [
+        "renda",
+        "locado",
+        "pinheiros"
+      ]
+    },
+    {
+      "internalCode": "TE-4002",
+      "title": "Terreno residencial em Maringá",
+      "type": "LAND",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "Maringá",
+      "neighborhood": "Jardim Alvorada",
+      "address": "Rua Pioneiro João Rodrigues",
+      "number": "S/N",
+      "state": "PR",
+      "zipCode": "87045-260",
+      "bedrooms": 0,
+      "bathrooms": 0,
+      "suites": 0,
+      "parkingSpots": 0,
+      "totalAreaM2": 450,
+      "salePriceBRL": 380000,
+      "description": "Terreno plano e regular em bairro residencial valorizado de Maringá. Pronto para construir, documentação em ordem.",
+      "features": [
+        "plano",
+        "murado"
+      ],
+      "tags": [
+        "terreno",
+        "maringá",
+        "construção"
+      ]
+    },
+    {
+      "internalCode": "TE-4003",
+      "title": "Terreno em condomínio em Campinas",
+      "type": "LAND",
+      "purpose": "SALE",
+      "status": "RESERVED",
+      "city": "Campinas",
+      "neighborhood": "Swiss Park",
+      "address": "Alameda dos Ipês",
+      "number": "S/N",
+      "state": "SP",
+      "zipCode": "13049-200",
+      "bedrooms": 0,
+      "bathrooms": 0,
+      "suites": 0,
+      "parkingSpots": 0,
+      "totalAreaM2": 600,
+      "salePriceBRL": 720000,
+      "description": "Terreno em condomínio fechado de alto padrão em Campinas, com infraestrutura completa e segurança. Excelente para construir a casa dos sonhos.",
+      "features": [
+        "condomínio fechado",
+        "plano"
+      ],
+      "tags": [
+        "terreno",
+        "condomínio",
+        "reservado"
+      ]
+    },
+    {
+      "internalCode": "GA-5001",
+      "title": "Galpão logístico em Campinas",
+      "type": "WAREHOUSE",
+      "purpose": "RENT",
+      "status": "AVAILABLE",
+      "city": "Campinas",
+      "neighborhood": "Distrito Industrial",
+      "address": "Rodovia Dom Pedro I",
+      "number": "KM 128",
+      "state": "SP",
+      "zipCode": "13052-900",
+      "bedrooms": 0,
+      "bathrooms": 4,
+      "suites": 0,
+      "parkingSpots": 30,
+      "totalAreaM2": 3200,
+      "rentPriceBRL": 11500,
+      "condoFeeBRL": 0,
+      "description": "Galpão logístico com pé-direito alto, docas e fácil acesso rodoviário em Campinas. Ideal para operações de distribuição e armazenagem.",
+      "features": [
+        "docas",
+        "pé-direito alto",
+        "estacionamento"
+      ],
+      "tags": [
+        "galpão",
+        "logística",
+        "industrial"
+      ]
+    },
+    {
+      "internalCode": "GA-5002",
+      "title": "Galpão industrial em Londrina",
+      "type": "WAREHOUSE",
+      "purpose": "SALE",
+      "status": "AVAILABLE",
+      "city": "Londrina",
+      "neighborhood": "Distrito Industrial",
+      "address": "Avenida Tiradentes",
+      "number": "5000",
+      "state": "PR",
+      "zipCode": "86072-000",
+      "bedrooms": 0,
+      "bathrooms": 3,
+      "suites": 0,
+      "parkingSpots": 25,
+      "totalAreaM2": 2500,
+      "salePriceBRL": 3500000,
+      "description": "Galpão industrial amplo no distrito de Londrina, com escritório anexo e área de manobra. Estrutura robusta pronta para operar.",
+      "features": [
+        "escritório",
+        "pé-direito alto",
+        "docas"
+      ],
+      "tags": [
+        "galpão",
+        "industrial",
+        "londrina"
+      ]
+    }
+  ],
+  "leads": [
+    {
+      "name": "Ana Paula Ribeiro",
+      "phoneDigits": "11987654321",
+      "email": "ana.ribeiro@gmail.com",
+      "stage": "NEW",
+      "temperature": "COLD",
+      "source": "site",
+      "qualificationScore": 15,
+      "assignBroker": false,
+      "profileBudgetBRL": 450000,
+      "profileRegions": [
+        "Vila Mariana",
+        "Saúde"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "AP-1012"
+      ]
+    },
+    {
+      "name": "Carlos Eduardo Souza",
+      "phoneDigits": "11991234567",
+      "email": "carlos.souza@hotmail.com",
+      "stage": "NEW",
+      "temperature": "COLD",
+      "source": "portal-zap",
+      "qualificationScore": 20,
+      "assignBroker": false,
+      "profileBudgetBRL": 600000,
+      "profileRegions": [
+        "Moema"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "AP-1013",
+        "AP-1014"
+      ]
+    },
+    {
+      "name": "Fernanda Oliveira Lima",
+      "phoneDigits": "43988776655",
+      "email": "fernanda.lima@gmail.com",
+      "stage": "NEW",
+      "temperature": "WARM",
+      "source": "instagram",
+      "qualificationScore": 30,
+      "assignBroker": false,
+      "profileBudgetBRL": 320000,
+      "profileRegions": [
+        "Gleba Palhano"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": []
+    },
+    {
+      "name": "Roberto Almeida Santos",
+      "phoneDigits": "44997654321",
+      "email": "roberto.santos@outlook.com",
+      "stage": "NEW",
+      "temperature": "COLD",
+      "source": "facebook",
+      "qualificationScore": 18,
+      "assignBroker": false,
+      "profileBudgetBRL": 250000,
+      "profileRegions": [
+        "Zona 7",
+        "Novo Centro"
+      ],
+      "profileMinBedrooms": 1,
+      "profilePurpose": "rent",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "AP-1015"
+      ]
+    },
+    {
+      "name": "Juliana Costa Ferreira",
+      "phoneDigits": "19998123456",
+      "email": "juliana.ferreira@gmail.com",
+      "stage": "CONTACTED",
+      "temperature": "WARM",
+      "source": "whatsapp",
+      "qualificationScore": 40,
+      "assignBroker": true,
+      "profileBudgetBRL": 780000,
+      "profileRegions": [
+        "Cambuí",
+        "Nova Campinas"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "CA-2031"
+      ]
+    },
+    {
+      "name": "Marcelo Nunes Pereira",
+      "phoneDigits": "41996543210",
+      "email": "marcelo.pereira@gmail.com",
+      "stage": "CONTACTED",
+      "temperature": "WARM",
+      "source": "indicação",
+      "qualificationScore": 45,
+      "assignBroker": true,
+      "profileBudgetBRL": 950000,
+      "profileRegions": [
+        "Batel",
+        "Água Verde"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "CA-2032",
+        "CA-2033"
+      ]
+    },
+    {
+      "name": "Patrícia Gomes Martins",
+      "phoneDigits": "11993217654",
+      "email": "patricia.martins@yahoo.com",
+      "stage": "CONTACTED",
+      "temperature": "COLD",
+      "source": "site",
+      "qualificationScore": 28,
+      "assignBroker": false,
+      "profileBudgetBRL": 400000,
+      "profileRegions": [
+        "Tatuapé"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "rent",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "AP-1016"
+      ]
+    },
+    {
+      "name": "Rafael Barbosa Rocha",
+      "phoneDigits": "43991230987",
+      "email": "rafael.rocha@gmail.com",
+      "stage": "CONTACTED",
+      "temperature": "WARM",
+      "source": "portal-zap",
+      "qualificationScore": 42,
+      "assignBroker": true,
+      "profileBudgetBRL": 1200000,
+      "profileRegions": [
+        "Bela Suíça"
+      ],
+      "profileMinBedrooms": 4,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "CH-2501"
+      ]
+    },
+    {
+      "name": "Camila Rodrigues Dias",
+      "phoneDigits": "19997456123",
+      "email": "camila.dias@hotmail.com",
+      "stage": "QUALIFIED",
+      "temperature": "WARM",
+      "source": "whatsapp",
+      "qualificationScore": 58,
+      "assignBroker": true,
+      "profileBudgetBRL": 550000,
+      "profileRegions": [
+        "Taquaral",
+        "Cambuí"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "AP-1012",
+        "AP-1013"
+      ]
+    },
+    {
+      "name": "Thiago Mendes Cardoso",
+      "phoneDigits": "11994561230",
+      "email": "thiago.cardoso@gmail.com",
+      "stage": "QUALIFIED",
+      "temperature": "HOT",
+      "source": "indicação",
+      "qualificationScore": 65,
+      "assignBroker": true,
+      "profileBudgetBRL": 1800000,
+      "profileRegions": [
+        "Jardins",
+        "Itaim Bibi"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "AP-1014",
+        "CA-2031"
+      ]
+    },
+    {
+      "name": "Larissa Araújo Freitas",
+      "phoneDigits": "44998760123",
+      "email": "larissa.freitas@gmail.com",
+      "stage": "QUALIFIED",
+      "temperature": "WARM",
+      "source": "facebook",
+      "qualificationScore": 55,
+      "assignBroker": true,
+      "profileBudgetBRL": 480000,
+      "profileRegions": [
+        "Zona 1",
+        "Jardim Alvorada"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "CA-2032"
+      ]
+    },
+    {
+      "name": "Bruno Carvalho Teixeira",
+      "phoneDigits": "41997651234",
+      "email": "bruno.teixeira@outlook.com",
+      "stage": "QUALIFIED",
+      "temperature": "WARM",
+      "source": "site",
+      "qualificationScore": 60,
+      "assignBroker": false,
+      "profileBudgetBRL": 700000,
+      "profileRegions": [
+        "Bigorrilho"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "SL-3007"
+      ]
+    },
+    {
+      "name": "Gabriela Pinto Moreira",
+      "phoneDigits": "11996547890",
+      "email": "gabriela.moreira@gmail.com",
+      "stage": "PROPOSAL",
+      "temperature": "HOT",
+      "source": "whatsapp",
+      "qualificationScore": 78,
+      "assignBroker": true,
+      "profileBudgetBRL": 2200000,
+      "profileRegions": [
+        "Vila Nova Conceição"
+      ],
+      "profileMinBedrooms": 4,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "AP-1015",
+        "CA-2033"
+      ]
+    },
+    {
+      "name": "Diego Fernandes Lopes",
+      "phoneDigits": "43990125678",
+      "email": "diego.lopes@gmail.com",
+      "stage": "PROPOSAL",
+      "temperature": "HOT",
+      "source": "indicação",
+      "qualificationScore": 80,
+      "assignBroker": true,
+      "profileBudgetBRL": 890000,
+      "profileRegions": [
+        "Gleba Palhano",
+        "Bela Suíça"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CH-2502"
+      ]
+    },
+    {
+      "name": "Vanessa Ramos Correia",
+      "phoneDigits": "19995671234",
+      "email": "vanessa.correia@hotmail.com",
+      "stage": "PROPOSAL",
+      "temperature": "WARM",
+      "source": "portal-zap",
+      "qualificationScore": 72,
+      "assignBroker": true,
+      "profileBudgetBRL": 650000,
+      "profileRegions": [
+        "Barão Geraldo"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CH-2503",
+        "CA-2031"
+      ]
+    },
+    {
+      "name": "Leonardo Vieira Machado",
+      "phoneDigits": "11992348765",
+      "email": "leonardo.machado@gmail.com",
+      "stage": "VISIT_SCHEDULED",
+      "temperature": "HOT",
+      "source": "site",
+      "qualificationScore": 75,
+      "assignBroker": true,
+      "profileBudgetBRL": 1350000,
+      "profileRegions": [
+        "Perdizes",
+        "Pompeia"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "AP-1016",
+        "AP-1012"
+      ]
+    },
+    {
+      "name": "Beatriz Cunha Azevedo",
+      "phoneDigits": "41995673456",
+      "email": "beatriz.azevedo@gmail.com",
+      "stage": "VISIT_SCHEDULED",
+      "temperature": "HOT",
+      "source": "whatsapp",
+      "qualificationScore": 77,
+      "assignBroker": true,
+      "profileBudgetBRL": 820000,
+      "profileRegions": [
+        "Champagnat"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CA-2032",
+        "CH-2501"
+      ]
+    },
+    {
+      "name": "Gustavo Henrique Silva",
+      "phoneDigits": "44990127890",
+      "email": "gustavo.silva@outlook.com",
+      "stage": "VISIT_SCHEDULED",
+      "temperature": "WARM",
+      "source": "facebook",
+      "qualificationScore": 68,
+      "assignBroker": true,
+      "profileBudgetBRL": 390000,
+      "profileRegions": [
+        "Zona 5"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "rent",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "AP-1013"
+      ]
+    },
+    {
+      "name": "Mariana Lopes Cavalcanti",
+      "phoneDigits": "11997893456",
+      "email": "mariana.cavalcanti@gmail.com",
+      "stage": "VISIT_DONE",
+      "temperature": "HOT",
+      "source": "indicação",
+      "qualificationScore": 82,
+      "assignBroker": true,
+      "profileBudgetBRL": 1600000,
+      "profileRegions": [
+        "Higienópolis"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "AP-1014",
+        "CA-2033"
+      ]
+    },
+    {
+      "name": "Felipe Antunes Barros",
+      "phoneDigits": "19993457812",
+      "email": "felipe.barros@gmail.com",
+      "stage": "VISIT_DONE",
+      "temperature": "WARM",
+      "source": "site",
+      "qualificationScore": 70,
+      "assignBroker": true,
+      "profileBudgetBRL": 720000,
+      "profileRegions": [
+        "Cambuí",
+        "Taquaral"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "medium",
+      "interestInternalCodes": [
+        "CH-2502"
+      ]
+    },
+    {
+      "name": "Renata Sales Monteiro",
+      "phoneDigits": "43997812345",
+      "email": "renata.monteiro@hotmail.com",
+      "stage": "NEGOTIATING",
+      "temperature": "HOT",
+      "source": "whatsapp",
+      "qualificationScore": 88,
+      "assignBroker": true,
+      "profileBudgetBRL": 1100000,
+      "profileRegions": [
+        "Gleba Palhano"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CA-2031",
+        "PC-3501"
+      ]
+    },
+    {
+      "name": "André Luiz Fonseca",
+      "phoneDigits": "11998761234",
+      "email": "andre.fonseca@gmail.com",
+      "stage": "NEGOTIATING",
+      "temperature": "HOT",
+      "source": "indicação",
+      "qualificationScore": 90,
+      "assignBroker": true,
+      "profileBudgetBRL": 3500000,
+      "profileRegions": [
+        "Alto de Pinheiros"
+      ],
+      "profileMinBedrooms": 4,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CH-2503",
+        "GA-5001"
+      ]
+    },
+    {
+      "name": "Priscila Nascimento Rocha",
+      "phoneDigits": "41998763210",
+      "email": "priscila.rocha@gmail.com",
+      "stage": "NEGOTIATING",
+      "temperature": "WARM",
+      "source": "portal-zap",
+      "qualificationScore": 84,
+      "assignBroker": true,
+      "profileBudgetBRL": 600000,
+      "profileRegions": [
+        "Portão"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "AP-1015"
+      ]
+    },
+    {
+      "name": "Rodrigo Tavares Batista",
+      "phoneDigits": "19998764321",
+      "email": "rodrigo.batista@outlook.com",
+      "stage": "WON",
+      "temperature": "HOT",
+      "source": "indicação",
+      "qualificationScore": 95,
+      "assignBroker": true,
+      "profileBudgetBRL": 1450000,
+      "profileRegions": [
+        "Nova Campinas"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CA-2032"
+      ]
+    },
+    {
+      "name": "Aline Duarte Campos",
+      "phoneDigits": "11999871234",
+      "email": "aline.campos@gmail.com",
+      "stage": "WON",
+      "temperature": "HOT",
+      "source": "site",
+      "qualificationScore": 97,
+      "assignBroker": true,
+      "profileBudgetBRL": 980000,
+      "profileRegions": [
+        "Vila Madalena"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "AP-1012"
+      ]
+    },
+    {
+      "name": "Vinícius Moraes Guimarães",
+      "phoneDigits": "44998761230",
+      "email": "vinicius.guimaraes@gmail.com",
+      "stage": "WON",
+      "temperature": "HOT",
+      "source": "whatsapp",
+      "qualificationScore": 93,
+      "assignBroker": true,
+      "profileBudgetBRL": 540000,
+      "profileRegions": [
+        "Zona 2",
+        "Vila Nova"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "high",
+      "interestInternalCodes": [
+        "CH-2501"
+      ]
+    },
+    {
+      "name": "Tatiane Freitas Xavier",
+      "phoneDigits": "11990982345",
+      "email": "tatiane.xavier@hotmail.com",
+      "stage": "LOST",
+      "temperature": "COLD",
+      "source": "facebook",
+      "qualificationScore": 25,
+      "assignBroker": false,
+      "profileBudgetBRL": 300000,
+      "profileRegions": [
+        "Itaquera"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "buy",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "AP-1013"
+      ]
+    },
+    {
+      "name": "Eduardo Pires Nogueira",
+      "phoneDigits": "43990983456",
+      "email": "eduardo.nogueira@gmail.com",
+      "stage": "LOST",
+      "temperature": "COLD",
+      "source": "portal-zap",
+      "qualificationScore": 22,
+      "assignBroker": false,
+      "profileBudgetBRL": 420000,
+      "profileRegions": [
+        "Centro"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "rent",
+      "urgency": "low",
+      "interestInternalCodes": []
+    },
+    {
+      "name": "Simone Cardozo Mendonça",
+      "phoneDigits": "19990984567",
+      "email": "simone.mendonca@gmail.com",
+      "stage": "COLD",
+      "temperature": "COLD",
+      "source": "instagram",
+      "qualificationScore": 12,
+      "assignBroker": false,
+      "profileBudgetBRL": 350000,
+      "profileRegions": [
+        "Jardim Chapadão"
+      ],
+      "profileMinBedrooms": 2,
+      "profilePurpose": "rent",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "TE-4002"
+      ]
+    },
+    {
+      "name": "Wagner Lima Siqueira",
+      "phoneDigits": "41990985678",
+      "email": "wagner.siqueira@outlook.com",
+      "stage": "COLD",
+      "temperature": "COLD",
+      "source": "site",
+      "qualificationScore": 10,
+      "assignBroker": false,
+      "profileBudgetBRL": 500000,
+      "profileRegions": [
+        "Santa Felicidade"
+      ],
+      "profileMinBedrooms": 3,
+      "profilePurpose": "buy",
+      "urgency": "low",
+      "interestInternalCodes": [
+        "TE-4003",
+        "GA-5002"
+      ]
+    }
+  ],
+  "conversations": [
+    {
+      "leadName": "Ana Paula Ribeiro",
+      "leadPhoneDigits": "11987654321",
+      "status": "ACTIVE",
+      "handoverToHuman": false,
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Oi, vi um apê de 2 quartos no site em Pinheiros. Ainda tá disponível?",
+          "minutesAgo": 3200
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Oi Ana Paula! Tudo bem? Sim, esse apartamento de 2 quartos em Pinheiros está disponível. É para compra ou locação?",
+          "minutesAgo": 3150
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Compra. Qual o valor?",
+          "minutesAgo": 3100
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "O valor de venda é R$ 780.000, com 68m² e 1 vaga. Posso te mandar as fotos e a planta?",
+          "minutesAgo": 3080
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Pode sim, manda por favor 😊",
+          "minutesAgo": 3050
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Perfeito, acabei de enviar o álbum com as fotos e a planta. Se curtir, consigo agendar uma visita ainda essa semana!",
+          "minutesAgo": 3020
+        }
+      ]
+    },
+    {
+      "leadName": "Carlos Eduardo Souza",
+      "leadPhoneDigits": "11991234567",
+      "status": "ACTIVE",
+      "handoverToHuman": true,
+      "handoverReason": "negociação de valores acima da alçada da IA",
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Boa tarde, tenho interesse na casa em condomínio de Alphaville anunciada no ZAP",
+          "minutesAgo": 2600
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Boa tarde, Carlos! Ótima escolha. É a casa de 4 suítes, 320m², em condomínio fechado. O valor anunciado é R$ 2.450.000. Posso ajudar com mais informações?",
+          "minutesAgo": 2550
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Tenho interesse mas queria negociar. Consigo fechar em 2.2 à vista?",
+          "minutesAgo": 2500
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Entendo, Carlos. Uma proposta à vista nesse valor precisa passar pelo corretor responsável. Vou te transferir agora para ele avaliar com o proprietário, tudo bem?",
+          "minutesAgo": 2470
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Perfeito, pode chamar",
+          "minutesAgo": 2450
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "HUMAN",
+          "text": "Oi Carlos, aqui é o Rodrigo, corretor responsável. Recebi sua proposta de R$ 2.2 milhões à vista. Vou levar ao proprietário hoje e te dou um retorno até amanhã. Pode ser?",
+          "minutesAgo": 2400
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Fechado, Rodrigo. Aguardo o retorno",
+          "minutesAgo": 2380
+        }
+      ]
+    },
+    {
+      "leadName": "Fernanda Oliveira Lima",
+      "leadPhoneDigits": "43988776655",
+      "status": "ACTIVE",
+      "handoverToHuman": false,
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Oi! Vi no Instagram o apartamento pra alugar no centro de Londrina",
+          "minutesAgo": 1800
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Oi Fernanda! Que bom te ver por aqui. Esse apê de 1 quarto no centro está com aluguel de R$ 1.400 + R$ 380 de condomínio. Você procura para morar sozinha?",
+          "minutesAgo": 1770
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Sim, sozinha. Tem garagem?",
+          "minutesAgo": 1740
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Tem sim, 1 vaga coberta inclusa. O imóvel está disponível para entrada imediata. Quer que eu agende uma visita?",
+          "minutesAgo": 1720
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Quero! Pode ser sábado de manhã?",
+          "minutesAgo": 1690
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Agendei sua visita para sábado às 10h. Vou te enviar o endereço e a confirmação por aqui. Até lá 😊",
+          "minutesAgo": 1660
+        }
+      ]
+    },
+    {
+      "leadName": "Roberto Almeida Santos",
+      "leadPhoneDigits": "44997654321",
+      "status": "ACTIVE",
+      "handoverToHuman": false,
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Bom dia, queria saber sobre financiamento do terreno em Maringá",
+          "minutesAgo": 900
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Bom dia, Roberto! O terreno de 450m² no Jardim Alvorada está R$ 320.000. Para terrenos, alguns bancos financiam até 60%. Você já tem carta de crédito ou usaria financiamento bancário?",
+          "minutesAgo": 870
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Financiamento bancário mesmo. Dá pra usar FGTS?",
+          "minutesAgo": 840
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Para terreno puro o FGTS normalmente não se aplica, ele é liberado quando há construção junto. Posso te conectar com nosso parceiro de crédito para simular as condições certinhas?",
+          "minutesAgo": 820
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Pode sim, me manda a simulação",
+          "minutesAgo": 800
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Combinado! Vou pedir a simulação e te retorno com os valores de entrada e parcelas ainda hoje.",
+          "minutesAgo": 780
+        }
+      ]
+    },
+    {
+      "leadName": "Juliana Costa Ferreira",
+      "leadPhoneDigits": "19998123456",
+      "status": "CLOSED",
+      "handoverToHuman": false,
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Oi, aquela sala comercial no centro de Campinas ainda está pra alugar?",
+          "minutesAgo": 600
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Oi Juliana! Deixa eu verificar rapidinho pra você.",
+          "minutesAgo": 580
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Infelizmente essa sala comercial foi alugada na semana passada. Mas tenho outras 2 opções parecidas na mesma região. Quer que eu te envie?",
+          "minutesAgo": 560
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Ah que pena. Não precisa por enquanto, obrigada",
+          "minutesAgo": 540
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Sem problemas! Qualquer coisa estou por aqui. Se mudar de ideia, é só chamar 😊",
+          "minutesAgo": 520
+        }
+      ]
+    },
+    {
+      "leadName": "Marcelo Nunes Pereira",
+      "leadPhoneDigits": "41996543210",
+      "status": "ACTIVE",
+      "handoverToHuman": true,
+      "handoverReason": "dúvida jurídica sobre cláusulas do contrato de locação",
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Boa noite, fui indicado por um amigo. Tenho interesse na casa de Curitiba pra alugar",
+          "minutesAgo": 500
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Boa noite, Marcelo! Seja bem-vindo. A casa no Batel tem 3 quartos, 180m², aluguel de R$ 4.200. Posso te passar mais detalhes?",
+          "minutesAgo": 480
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Gostei. Só tenho uma dúvida sobre a cláusula de reajuste e multa por rescisão antecipada do contrato",
+          "minutesAgo": 450
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Boa pergunta, Marcelo. Como envolve detalhes jurídicos do contrato, vou te passar para nosso corretor que explica tudo com segurança. Um instante!",
+          "minutesAgo": 430
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "HUMAN",
+          "text": "Oi Marcelo, aqui é a Camila do jurídico/locação. O reajuste é anual pelo IGP-M e a multa por rescisão antecipada é proporcional aos meses restantes, limitada a 3 aluguéis. Te envio a minuta pra você ler com calma?",
+          "minutesAgo": 400
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Perfeito, pode enviar a minuta",
+          "minutesAgo": 380
+        }
+      ]
+    },
+    {
+      "leadName": "Rafael Barbosa Rocha",
+      "leadPhoneDigits": "43991230987",
+      "status": "ACTIVE",
+      "handoverToHuman": false,
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Vi o galpão anunciado no ZAP em Londrina, queria mais fotos",
+          "minutesAgo": 320
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Oi Rafael! O galpão tem 800m² de área construída, pé-direito de 8m e docas para carga. Vou te enviar o álbum completo com fotos internas e externas agora.",
+          "minutesAgo": 300
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Show. É venda ou locação?",
+          "minutesAgo": 280
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Está disponível para venda ou locação: R$ 1.900.000 na venda ou R$ 12.000/mês no aluguel. Qual formato faz mais sentido pra você?",
+          "minutesAgo": 260
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Locação. Quero visitar essa semana",
+          "minutesAgo": 240
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Ótimo! Tenho horários na quinta às 14h ou sexta às 9h. Qual prefere?",
+          "minutesAgo": 220
+        }
+      ]
+    },
+    {
+      "leadName": "Camila Rodrigues Dias",
+      "leadPhoneDigits": "19997456123",
+      "status": "ACTIVE",
+      "handoverToHuman": true,
+      "handoverReason": "cliente pediu para falar diretamente com o corretor",
+      "messages": [
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Oi, tenho interesse num apartamento alto padrão em Campinas pra comprar",
+          "minutesAgo": 180
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Oi Camila! Temos ótimas opções de alto padrão no Cambuí. Você procura quantos quartos e qual faixa de valor?",
+          "minutesAgo": 160
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "3 suítes, até uns 1.5 milhão",
+          "minutesAgo": 140
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "AI",
+          "text": "Perfeito, tenho 3 apartamentos que se encaixam, com 3 suítes e lazer completo, entre R$ 1.3 e 1.5 milhão. Vou te enviar os detalhes.",
+          "minutesAgo": 120
+        },
+        {
+          "direction": "INBOUND",
+          "sentBy": "SYSTEM",
+          "text": "Prefiro falar direto com um corretor pra alinhar tudo, pode ser?",
+          "minutesAgo": 90
+        },
+        {
+          "direction": "OUTBOUND",
+          "sentBy": "HUMAN",
+          "text": "Oi Camila, aqui é o Felipe, corretor de alto padrão. Já estou com seu perfil em mãos e separei 3 opções. Podemos marcar uma visita guiada nas três? Qual seu melhor dia?",
+          "minutesAgo": 60
+        }
+      ]
+    }
+  ],
+  "brokers": [
+    {
+      "name": "Ricardo Ferreira Mendes",
+      "email": "ricardo.mendes@imobiliariademo.com.br",
+      "creci": "CRECI-SP 145238-F",
+      "bio": "Corretor com 12 anos de experiência no mercado de alto padrão, especialista em apartamentos e coberturas na zona sul.",
+      "specialties": [
+        "Apartamentos de alto padrão",
+        "Coberturas",
+        "Imóveis residenciais"
+      ]
+    },
+    {
+      "name": "Juliana Aparecida Castro",
+      "email": "juliana.castro@imobiliariademo.com.br",
+      "creci": "CRECI-SP 158904-F",
+      "bio": "Especialista em locação e imóveis comerciais, com forte atuação em negociações corporativas e salas comerciais.",
+      "specialties": [
+        "Locação",
+        "Imóveis comerciais",
+        "Salas comerciais"
+      ]
+    },
+    {
+      "name": "André Luiz Tavares",
+      "email": "andre.tavares@imobiliariademo.com.br",
+      "creci": "CRECI-SP 132057-F",
+      "bio": "Atua com casas em condomínio e chácaras, unindo conhecimento de campo a um atendimento consultivo e personalizado.",
+      "specialties": [
+        "Casas em condomínio",
+        "Chácaras",
+        "Imóveis rurais"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "title": "Contrato de Compra e Venda - AP-1012",
+      "category": "CONTRACT",
+      "linkTo": "property",
+      "targetRef": "AP-1012",
+      "mimeType": "application/pdf",
+      "sizeBytes": 842300
+    },
+    {
+      "title": "Matrícula do Imóvel - CA-2031",
+      "category": "DEED",
+      "linkTo": "property",
+      "targetRef": "CA-2031",
+      "mimeType": "application/pdf",
+      "sizeBytes": 1560400
+    },
+    {
+      "title": "RG e CPF - Ana Paula Ribeiro",
+      "category": "IDENTITY",
+      "linkTo": "lead",
+      "targetRef": "Ana Paula Ribeiro",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 327800
+    },
+    {
+      "title": "Comprovante de Renda - Carlos Eduardo Souza",
+      "category": "PROOF",
+      "linkTo": "lead",
+      "targetRef": "Carlos Eduardo Souza",
+      "mimeType": "application/pdf",
+      "sizeBytes": 214500
+    },
+    {
+      "title": "IPTU e Documentação do Imóvel - CH-2501",
+      "category": "PROPERTY_DOC",
+      "linkTo": "property",
+      "targetRef": "CH-2501",
+      "mimeType": "application/pdf",
+      "sizeBytes": 698200
+    },
+    {
+      "title": "Folder Publicitário - AP-1015",
+      "category": "MARKETING",
+      "linkTo": "property",
+      "targetRef": "AP-1015",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 2450000
+    }
+  ],
+  "visits": [
+    {
+      "leadName": "Ana Paula Ribeiro",
+      "internalCode": "AP-1012",
+      "status": "COMPLETED",
+      "outcome": "INTERESTED",
+      "scheduledInDaysFromNow": -5
+    },
+    {
+      "leadName": "Carlos Eduardo Souza",
+      "internalCode": "CA-2031",
+      "status": "COMPLETED",
+      "outcome": "CLOSED_DEAL",
+      "scheduledInDaysFromNow": -8
+    },
+    {
+      "leadName": "Fernanda Oliveira Lima",
+      "internalCode": "AP-1015",
+      "status": "CONFIRMED",
+      "scheduledInDaysFromNow": 2
+    },
+    {
+      "leadName": "Roberto Almeida Santos",
+      "internalCode": "CH-2501",
+      "status": "SCHEDULED",
+      "scheduledInDaysFromNow": 7
+    },
+    {
+      "leadName": "Juliana Costa Ferreira",
+      "internalCode": "CA-2033",
+      "status": "NO_SHOW",
+      "scheduledInDaysFromNow": -3
+    }
+  ]
+}
