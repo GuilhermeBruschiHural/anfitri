@@ -4,6 +4,12 @@ Débito técnico identificado, mas não corrigido imediatamente. Cada item tem s
 
 ## Aberto
 
+### BT-020 — LGPD: intake público do titular + purge do R2 no erase (média)
+O `DataRequest` (modelo LGPD art. 18) **não tem `organizationId`** — precisa de migration + relação p/ um inbox de solicitações do titular (formulário público onde o lead pede acesso/exclusão). Hoje as ações LGPD ficam na trilha `AuditLog` (org-scoped). Além disso, `LgpdService.eraseLead` faz soft-delete dos documentos, mas **não apaga o objeto no R2** — o purge do binário deve ser adicionado (chamar o storage). Registrado em 2026-07-10.
+
+### BT-021 — Cobertura ampla de auditoria (interceptor) (baixa)
+Hoje só as ações LGPD (`data.exported`/`data.erased`) gravam em `AuditLog`. §10.2 pede "audit log capturando todas as ações sensíveis". Adicionar um interceptor Nest (ou logar em lead.remove, document.delete, org.update, whatsapp connect/disconnect) para cobrir criação/edição/exclusão sensíveis sem tocar cada service manualmente. Registrado em 2026-07-10.
+
 ### BT-001 — Migrar config do Prisma para `prisma.config.ts` (baixa)
 O Prisma 6.19 emite warning: `package.json#prisma` (usado para apontar o `seed`) está deprecado e será removido no Prisma 7. Migrar para `prisma.config.ts` antes de subir para a major 7.
 
