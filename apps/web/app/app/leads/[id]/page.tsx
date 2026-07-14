@@ -8,6 +8,7 @@ import { AttendanceToggle } from '../../../_components/attendance-toggle';
 import { DocumentsPanel } from '../../../_components/documents-panel';
 import { LeadDeleteButton } from '../../../_components/lead-delete-button';
 import { LeadForm } from '../../../_components/lead-form';
+import { LeadLgpdPanel } from '../../../_components/lead-lgpd-panel';
 import { LeadStageSelect } from '../../../_components/lead-stage-select';
 import { VisitForm } from '../../../_components/visit-form';
 import { serverApiGet } from '../../../lib/api-server';
@@ -168,6 +169,13 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           }}
         />
       </div>
+
+      {canManageDocs && (
+        <div className="mt-6 border-t border-slate-100 pt-4">
+          <h2 className="mb-2 text-sm font-semibold text-slate-700">Dados pessoais &amp; LGPD</h2>
+          <LeadLgpdPanel leadId={lead.id} leadName={lead.name || lead.phoneE164} />
+        </div>
+      )}
 
       <div className="mt-6 border-t border-slate-100 pt-4">
         <LeadDeleteButton leadId={lead.id} />
