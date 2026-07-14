@@ -20,4 +20,5 @@ export * from './validators/invitation';
 export * from './validators/message';
 export * from './validators/whatsapp';
 export * from './validators/visit';
+export * from './validators/broker';
 export * from './types';

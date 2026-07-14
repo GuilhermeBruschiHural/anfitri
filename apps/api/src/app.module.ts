@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { BrokerModule } from './broker/broker.module';
 import { ConfigModule } from './config/config.module';
 import { ConversationModule } from './conversation/conversation.module';
 import { CryptoModule } from './crypto/crypto.module';
@@ -27,6 +28,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     AuditModule,
     HealthModule,
     AuthModule,
+    BrokerModule,
     PropertyModule,
     OrganizationModule,
     LeadModule,
