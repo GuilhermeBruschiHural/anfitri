@@ -9,6 +9,7 @@ import { DocumentsPanel } from '../../../_components/documents-panel';
 import { LeadDeleteButton } from '../../../_components/lead-delete-button';
 import { LeadForm } from '../../../_components/lead-form';
 import { LeadStageSelect } from '../../../_components/lead-stage-select';
+import { VisitForm } from '../../../_components/visit-form';
 import { serverApiGet } from '../../../lib/api-server';
 
 export const metadata: Metadata = { title: 'Lead — ImobIA' };
@@ -30,15 +31,17 @@ type Lead = {
 
 type Broker = { id: string; name: string };
 type Attendance = { handoverToHuman: boolean; handoverReason: string | null; hasWhatsapp: boolean };
+type PropertyRow = { id: string; title: string; internalCode: string | null };
 
 export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [lead, brokers, me, messages, attendance] = await Promise.all([
+  const [lead, brokers, me, messages, attendance, properties] = await Promise.all([
     serverApiGet<Lead>(`/api/leads/${id}`),
     serverApiGet<Broker[]>('/api/organization/brokers'),
     serverApiGet<{ user: { role: string } }>('/api/me'),
     serverApiGet<MessageTimelineItem[]>(`/api/leads/${id}/messages`),
     serverApiGet<Attendance>(`/api/leads/${id}/attendance`),
+    serverApiGet<PropertyRow[]>('/api/properties'),
   ]);
   if (!lead) notFound();
   const canManageDocs = me?.user.role === 'OWNER' || me?.user.role === 'ADMIN';
@@ -123,6 +126,25 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           </ul>
         )}
         <AddNoteForm leadId={lead.id} />
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="font-display text-base font-semibold text-slate-900">Agendar visita</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Marque uma visita deste lead a um imóvel da carteira.
+        </p>
+        <div className="mt-3">
+          <VisitForm
+            leads={[]}
+            properties={(properties ?? []).map((p) => ({
+              id: p.id,
+              label: p.internalCode ? `${p.title} (${p.internalCode})` : p.title,
+            }))}
+            brokers={(brokers ?? []).map((b) => ({ id: b.id, label: b.name }))}
+            defaultLeadId={lead.id}
+            canChooseBroker={canManageDocs}
+          />
+        </div>
       </section>
 
       <div className="mt-6">
