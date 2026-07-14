@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from './config/config.module';
 import { ConversationModule } from './conversation/conversation.module';
@@ -9,6 +10,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { DocumentModule } from './document/document.module';
 import { HealthModule } from './health/health.module';
 import { LeadModule } from './lead/lead.module';
+import { LgpdModule } from './lgpd/lgpd.module';
 import { OrganizationModule } from './organization/organization.module';
 import { PropertyModule } from './property/property.module';
 import { VisitModule } from './visit/visit.module';
@@ -22,6 +24,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 200 }]),
     ConfigModule,
     CryptoModule,
+    AuditModule,
     HealthModule,
     AuthModule,
     PropertyModule,
@@ -31,6 +34,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     DashboardModule,
     ConversationModule,
     VisitModule,
+    LgpdModule,
     WhatsappModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
