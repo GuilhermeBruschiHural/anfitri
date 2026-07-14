@@ -19,6 +19,15 @@ import { type BrokerProfile, BrokerService } from './broker.service';
 export class BrokerController {
   constructor(private readonly brokers: BrokerService) {}
 
+  /** Lista os corretores: gestor vê todos; corretor vê só o próprio perfil. */
+  @Get()
+  async list(@CurrentUser() user: SessionUser | undefined): Promise<BrokerProfile[]> {
+    const org = requireOrg(user);
+    if (user!.role === 'OWNER' || user!.role === 'ADMIN') return this.brokers.list(org);
+    const ownBrokerId = await this.brokers.brokerIdForUser(org, user!.id);
+    return ownBrokerId ? [await this.brokers.profile(org, ownBrokerId)] : [];
+  }
+
   /** Perfil + estatísticas do corretor logado (painel pessoal §4.4.4). */
   @Get('me')
   async me(@CurrentUser() user: SessionUser | undefined): Promise<BrokerProfile> {

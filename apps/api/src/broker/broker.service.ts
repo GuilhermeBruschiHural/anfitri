@@ -72,6 +72,16 @@ export class BrokerService {
     };
   }
 
+  /** Lista os corretores da org com perfil + estatísticas (equipe/gestão §4.4.4). */
+  async list(organizationId: string): Promise<BrokerProfile[]> {
+    const brokers = await prisma.broker.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    return Promise.all(brokers.map((b) => this.profile(organizationId, b.id)));
+  }
+
   /** Resolve o Broker.id a partir do User.id (perfil "meu"). */
   async brokerIdForUser(organizationId: string, userId: string): Promise<string | null> {
     const broker = await prisma.broker.findFirst({
