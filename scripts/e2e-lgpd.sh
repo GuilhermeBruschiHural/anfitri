@@ -31,7 +31,10 @@ EXP=$(curl -sS -b "$JA" "$API/api/lgpd/leads/$L1/export")
 [ "$(echo "$EXP" | jget '.conversations[0].messages[0].content')" = "cliente ligou interessado" ] && ok "export traz as mensagens" || bad "export sem mensagens"
 
 echo "== trilha de auditoria registrou a exportação =="
-[ "$(curl -sS -b "$JA" "$API/api/lgpd/log" | jget '[0].action')" = "data.exported" ] && ok "audit log: data.exported" || bad "audit log não registrou"
+LOG=$(curl -sS -b "$JA" "$API/api/lgpd/log")
+[ "$(echo "$LOG" | jget '[0].action')" = "data.exported" ] && ok "audit log: data.exported" || bad "audit log não registrou"
+# o interceptor global também registra a criação do lead (BT-021)
+echo "$LOG" | grep -q 'lead.created' && ok "interceptor auditou lead.created" || bad "interceptor não registrou lead.created"
 # telefone não pode vazar em claro no metadata do log
 curl -sS -b "$JA" "$API/api/lgpd/log" | grep -q '955557777' && bad "VAZAMENTO: telefone em claro no audit" || ok "telefone mascarado no audit"
 
