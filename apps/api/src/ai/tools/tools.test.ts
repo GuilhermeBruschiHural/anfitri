@@ -5,6 +5,9 @@ const m = vi.hoisted(() => ({
   propFindMany: vi.fn(),
   propFindFirst: vi.fn(),
   convUpdate: vi.fn(),
+  leadFindFirst: vi.fn(),
+  leadUpdate: vi.fn(),
+  interestUpsert: vi.fn(),
 }));
 
 // Mock do @imobia/database: prisma + enums (o barrel do @imobia/shared avalia
@@ -13,6 +16,8 @@ vi.mock('@imobia/database', () => ({
   prisma: {
     property: { findMany: m.propFindMany, findFirst: m.propFindFirst },
     conversation: { update: m.convUpdate },
+    lead: { findFirst: m.leadFindFirst, update: m.leadUpdate },
+    leadInterest: { upsert: m.interestUpsert },
   },
   Prisma: {},
   PropertyPurpose: { SALE: 'SALE', RENT: 'RENT', SEASONAL: 'SEASONAL' },
@@ -31,15 +36,15 @@ vi.mock('@imobia/database', () => ({
 import { handoverTool } from './handover.tool';
 import { propertyDetailTool } from './property-detail.tool';
 import { propertySearchTool } from './property-search.tool';
+import { recordInterestTool } from './record-interest.tool';
 import { scheduleVisitTool } from './schedule-visit.tool';
+import { updateProfileTool } from './update-profile.tool';
 
 const ctx: ToolContext = { organizationId: 'org-1', leadId: 'lead-1', conversationId: 'conv-1' };
 
 describe('tools do agente', () => {
   beforeEach(() => {
-    m.propFindMany.mockReset();
-    m.propFindFirst.mockReset();
-    m.convUpdate.mockReset();
+    Object.values(m).forEach((fn) => fn.mockReset());
   });
 
   describe('propertySearchTool', () => {
@@ -122,6 +127,55 @@ describe('tools do agente', () => {
       const out = await scheduleVisitTool.execute({ internalCode: 'X' }, ctx);
       expect(m.convUpdate).not.toHaveBeenCalled();
       expect(out).toMatch(/não encontrei/i);
+    });
+  });
+
+  describe('updateProfileTool (memória do lead §4.3.4)', () => {
+    it('mescla no profile do lead do ctx e recalcula o score; ignora lead dos args', async () => {
+      m.leadFindFirst.mockResolvedValue({ profile: { purpose: 'buy' } });
+      m.leadUpdate.mockResolvedValue({});
+      const out = await updateProfileTool.execute(
+        { leadId: 'lead-VITIMA', budgetMaxBRL: 500000, minBedrooms: 3, regionsOfInterest: ['Centro'], urgency: 'high' },
+        ctx,
+      );
+      // escopo do ctx, nunca dos args
+      expect(m.leadFindFirst.mock.calls[0]![0].where).toMatchObject({ id: 'lead-1', organizationId: 'org-1' });
+      const data = m.leadUpdate.mock.calls[0]![0].data as { profile: Record<string, unknown>; qualificationScore: number };
+      expect(data.profile).toMatchObject({
+        purpose: 'buy',
+        budgetMaxCents: 50000000,
+        minBedrooms: 3,
+        regionsOfInterest: ['Centro'],
+        urgency: 'high',
+      });
+      // 15(purpose)+25(budget)+10(bedrooms)+20(regions)+30(urgency high) = 100
+      expect(data.qualificationScore).toBe(100);
+      expect(out).toMatch(/perfil atualizado/i);
+    });
+
+    it('lead inexistente na org não atualiza', async () => {
+      m.leadFindFirst.mockResolvedValue(null);
+      await updateProfileTool.execute({ urgency: 'low' }, ctx);
+      expect(m.leadUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('recordInterestTool (§4.3.3)', () => {
+    it('valida o imóvel na org e faz upsert do interesse pelo ctx.leadId', async () => {
+      m.propFindFirst.mockResolvedValue({ id: 'prop-9', title: 'Apto Itaim' });
+      m.interestUpsert.mockResolvedValue({});
+      const out = await recordInterestTool.execute({ internalCode: 'AP1', level: 'REQUESTED_VISIT' }, ctx);
+      expect(m.propFindFirst.mock.calls[0]![0].where).toMatchObject({ organizationId: 'org-1', internalCode: 'AP1' });
+      const arg = m.interestUpsert.mock.calls[0]![0] as { where: unknown; create: Record<string, unknown> };
+      expect(arg.where).toEqual({ leadId_propertyId: { leadId: 'lead-1', propertyId: 'prop-9' } });
+      expect(arg.create).toMatchObject({ leadId: 'lead-1', propertyId: 'prop-9', interest: 'REQUESTED_VISIT' });
+      expect(out).toContain('Apto Itaim');
+    });
+
+    it('imóvel inexistente não registra interesse', async () => {
+      m.propFindFirst.mockResolvedValue(null);
+      await recordInterestTool.execute({ internalCode: 'X' }, ctx);
+      expect(m.interestUpsert).not.toHaveBeenCalled();
     });
   });
 
