@@ -94,7 +94,7 @@ export default async function ImoveisPage({
           name="q"
           defaultValue={q}
           placeholder="Buscar por título, código, bairro ou cidade…"
-          className="min-w-[240px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 sm:min-w-[240px]"
         />
         <select name="type" defaultValue={type} className={selectClass}>
           <option value="">Tipo: todos</option>

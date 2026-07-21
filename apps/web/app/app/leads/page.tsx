@@ -63,7 +63,7 @@ export default async function LeadsPage({
             {hasFilters ? ' (filtrado)' : ''}.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Link
             href={attnHref}
             className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium ${
@@ -74,13 +74,13 @@ export default async function LeadsPage({
           >
             {attention ? '✓ Aguardando corretor' : '⏳ Aguardando corretor'}
           </Link>
-          <form method="get" className="flex items-center gap-2">
+          <form method="get" className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none">
             {attention && <input type="hidden" name="attention" value="handover" />}
             <input
               name="q"
               defaultValue={q}
               placeholder="Buscar nome, e-mail, telefone…"
-              className="min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 sm:min-w-[200px] sm:flex-none"
             />
             {brokerList.length > 0 && (
               <select
