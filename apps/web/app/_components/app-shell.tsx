@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
 import { LogoutButton } from './logout-button';
+import { MobileNav } from './mobile-nav';
 import { type NavItem, SidebarNav } from './sidebar-nav';
 
 type ShellUser = { name: string; email: string; role: string };
@@ -62,10 +63,9 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white/80 px-6 py-3 backdrop-blur">
-          <span className="text-sm font-medium text-slate-500">
-            {orgName ?? 'Painel'}
-          </span>
+        <MobileNav items={NAV} user={user} orgName={orgName} />
+        <header className="hidden shrink-0 items-center justify-between border-b border-slate-200 bg-white/80 px-6 py-3 backdrop-blur sm:flex">
+          <span className="text-sm font-medium text-slate-500">{orgName ?? 'Painel'}</span>
           <div className="flex items-center gap-4">
             <div className="text-right">
               <p className="text-sm font-medium text-slate-800">{user.name}</p>
@@ -74,7 +74,7 @@ export function AppShell({
             <LogoutButton />
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

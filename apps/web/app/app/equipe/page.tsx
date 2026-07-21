@@ -42,11 +42,11 @@ export default async function EquipePage() {
         </div>
       )}
 
-      <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <section className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <h2 className="border-b border-slate-100 px-5 py-3 font-display text-base font-semibold text-slate-900">
           Membros
         </h2>
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-5 py-2">Nome</th>
@@ -122,11 +122,11 @@ export default async function EquipePage() {
       )}
 
       {canManage && invitations.length > 0 && (
-        <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <section className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <h2 className="border-b border-slate-100 px-5 py-3 font-display text-base font-semibold text-slate-900">
             Convites pendentes
           </h2>
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-5 py-2">E-mail</th>
