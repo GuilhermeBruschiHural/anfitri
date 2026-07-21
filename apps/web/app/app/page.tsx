@@ -51,29 +51,33 @@ export default async function AppHome() {
 
       {/* Cartões de indicadores */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Imóveis na carteira" value={data?.properties.total ?? 0} href="/app/imoveis" />
-        <Stat label="Leads no funil" value={data?.leads.total ?? 0} href="/app/leads" />
+        <Stat label="Imóveis na carteira" value={data?.properties.total ?? 0} href="/app/imoveis" icon="building" tone="brand" />
+        <Stat label="Leads no funil" value={data?.leads.total ?? 0} href="/app/leads" icon="funnel" tone="blue" />
         <Stat
           label="Negócios fechados"
           value={data?.leads.won ?? 0}
           hint={data ? `conversão ${pct(data.leads.conversionRate)}` : undefined}
           href="/app/leads"
+          icon="trophy"
+          tone="emerald"
         />
-        <Stat label="Documentos" value={data?.documents.total ?? 0} href="/app/documentos" />
+        <Stat label="Documentos" value={data?.documents.total ?? 0} href="/app/documentos" icon="doc" tone="violet" />
       </div>
 
       {/* Atendimento (IA/WhatsApp) */}
       {data && data.attendance.conversations > 0 && (
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Conversas" value={data.attendance.conversations} href="/app/leads" />
-          <Stat label="Atendimentos ativos" value={data.attendance.activeConversations} href="/app/leads" />
+          <Stat label="Conversas" value={data.attendance.conversations} href="/app/leads" icon="chat" tone="blue" />
+          <Stat label="Atendimentos ativos" value={data.attendance.activeConversations} href="/app/leads" icon="clock" tone="brand" />
           <Stat
             label="Aguardando corretor"
             value={data.attendance.handovers}
             hint="handovers para humano"
             href="/app/leads"
+            icon="clock"
+            tone="amber"
           />
-          <Stat label="Respostas da IA" value={data.attendance.aiReplies} href="/app/leads" />
+          <Stat label="Respostas da IA" value={data.attendance.aiReplies} href="/app/leads" icon="sparkles" tone="violet" />
         </div>
       )}
 
@@ -165,24 +169,53 @@ export default async function AppHome() {
   );
 }
 
+const STAT_ICON: Record<string, string> = {
+  building: 'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3',
+  funnel: 'M3 4h18l-7 8v6l-4 2v-8L3 4Z',
+  trophy: 'M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3',
+  doc: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8ZM14 3v5h5',
+  chat: 'M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12Z',
+  bolt: 'm13 2-9 12h7l-1 8 9-12h-7l1-8Z',
+  clock: 'M12 7v5l3 2M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18Z',
+  sparkles: 'M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z',
+};
+const STAT_TONE: Record<string, string> = {
+  brand: 'bg-brand/10 text-brand',
+  blue: 'bg-blue-50 text-blue-600',
+  amber: 'bg-amber-50 text-amber-600',
+  violet: 'bg-violet-50 text-violet-600',
+  emerald: 'bg-emerald-50 text-emerald-600',
+};
+
 function Stat({
   label,
   value,
   hint,
   href,
+  icon = 'building',
+  tone = 'brand',
 }: {
   label: string;
   value: number;
   hint?: string;
   href: string;
+  icon?: keyof typeof STAT_ICON;
+  tone?: keyof typeof STAT_TONE;
 }) {
   return (
     <Link
       href={href}
-      className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand/40 hover:shadow-md"
+      className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lg hover:shadow-brand/5"
     >
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 font-display text-3xl font-bold text-slate-900">{value}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm text-slate-500">{label}</p>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${STAT_TONE[tone]}`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d={STAT_ICON[icon]} />
+          </svg>
+        </span>
+      </div>
+      <p className="mt-2 font-display text-3xl font-bold text-slate-900">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </Link>
   );
