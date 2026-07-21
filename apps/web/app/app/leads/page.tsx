@@ -54,8 +54,8 @@ export default async function LeadsPage({
   const attnHref = `/app/leads${attnParams.toString() ? `?${attnParams.toString()}` : ''}`;
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900">Pipeline</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -128,7 +128,9 @@ export default async function LeadsPage({
           )}
         </div>
       ) : (
-        <LeadKanbanBoard initialLeads={leadList} stages={LEAD_STAGES} />
+        <div className="mt-5 min-h-0 flex-1">
+          <LeadKanbanBoard initialLeads={leadList} stages={LEAD_STAGES} />
+        </div>
       )}
     </div>
   );

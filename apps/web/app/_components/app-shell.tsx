@@ -1,20 +1,27 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
 import { LogoutButton } from './logout-button';
+import { type NavItem, SidebarNav } from './sidebar-nav';
 
 type ShellUser = { name: string; email: string; role: string };
 
-const NAV: { label: string; href: string; enabled: boolean }[] = [
-  { label: 'Visão geral', href: '/app', enabled: true },
-  { label: 'Imóveis', href: '/app/imoveis', enabled: true },
-  { label: 'Atendimentos', href: '/app/leads', enabled: true },
-  { label: 'Agenda', href: '/app/agenda', enabled: true },
-  { label: 'Documentos', href: '/app/documentos', enabled: true },
-  { label: 'Equipe', href: '/app/equipe', enabled: true },
-  { label: 'Configurações', href: '/app/configuracoes', enabled: true },
+const NAV: NavItem[] = [
+  { label: 'Visão geral', href: '/app', icon: 'home' },
+  { label: 'Imóveis', href: '/app/imoveis', icon: 'building' },
+  { label: 'Atendimentos', href: '/app/leads', icon: 'chat' },
+  { label: 'Agenda', href: '/app/agenda', icon: 'calendar' },
+  { label: 'Documentos', href: '/app/documentos', icon: 'doc' },
+  { label: 'Equipe', href: '/app/equipe', icon: 'users' },
+  { label: 'Configurações', href: '/app/configuracoes', icon: 'settings' },
 ];
 
+const ROLE_LABEL: Record<string, string> = { OWNER: 'Dono', ADMIN: 'Admin', BROKER: 'Corretor' };
+
+/**
+ * Layout do app: altura fixa (h-screen) com sidebar e header fixos e o conteúdo
+ * rolando dentro do <main>. Isso permite telas "quadro" (ex.: Kanban) que rolam
+ * internamente em vez de esticar a página inteira.
+ */
 export function AppShell({
   user,
   orgName,
@@ -24,39 +31,41 @@ export function AppShell({
   orgName?: string;
   children: ReactNode;
 }) {
+  const initials = user.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 sm:flex">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-6 sm:flex">
         <div className="px-2">
           <Logo className="text-2xl" />
           {orgName && <p className="mt-1 truncate text-xs text-slate-400">{orgName}</p>}
         </div>
-        <nav className="mt-8 space-y-1">
-          {NAV.map((item) =>
-            item.enabled ? (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-              >
-                {item.label}
-              </Link>
-            ) : (
-              <span
-                key={item.href}
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-400"
-              >
-                {item.label}
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">em breve</span>
-              </span>
-            ),
-          )}
-        </nav>
+        <SidebarNav items={NAV} />
+        <div className="mt-auto rounded-xl bg-slate-50 p-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
+              {initials || '·'}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-slate-800">{user.name}</p>
+              <p className="truncate text-[11px] text-slate-400">
+                {ROLE_LABEL[user.role] ?? user.role}
+              </p>
+            </div>
+          </div>
+        </div>
       </aside>
 
-      <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-          <span className="text-sm text-slate-500">Painel</span>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white/80 px-6 py-3 backdrop-blur">
+          <span className="text-sm font-medium text-slate-500">
+            {orgName ?? 'Painel'}
+          </span>
           <div className="flex items-center gap-4">
             <div className="text-right">
               <p className="text-sm font-medium text-slate-800">{user.name}</p>
@@ -65,7 +74,7 @@ export function AppShell({
             <LogoutButton />
           </div>
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-6">{children}</main>
       </div>
     </div>
   );
