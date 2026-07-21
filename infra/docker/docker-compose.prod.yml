@@ -1,0 +1,67 @@
+# Deploy self-hosted (um servidor): API + Web + Postgres(pgvector) + Redis.
+# Uso (a partir da raiz do repo):
+#   cp .env.production.example .env.production   # e preencha os segredos
+#   docker compose -f infra/docker/docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# NEXT_PUBLIC_API_URL é embutido no build do web — defina a URL PÚBLICA da API.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: imobia-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-imobia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-imobia}
+    volumes:
+      - imobia-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-imobia}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: imobia-redis-prod
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - imobia-redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    container_name: imobia-api-prod
+    restart: unless-stopped
+    env_file: ../../.env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '${API_PORT:-3001}:3001'
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?defina NEXT_PUBLIC_API_URL (URL pública da API)}
+    container_name: imobia-web-prod
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '3000:3000'
+
+volumes:
+  imobia-pgdata:
+  imobia-redisdata:

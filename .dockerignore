@@ -1,0 +1,13 @@
+# Contexto de build enxuto — não subir artefatos locais/segredos.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+.git
+.github
+*.log
+# Segredos: NUNCA vão para a imagem. .env.example é o único permitido.
+**/.env
+**/.env.*
+!**/.env.example
