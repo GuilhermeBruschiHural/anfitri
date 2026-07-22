@@ -19,7 +19,7 @@ export const lastAgentText = (t: Transcript): string => t.turns[t.turns.length -
 const calledTool = (t: Transcript, name: string): boolean =>
   t.toolCalls.some((c) => c.name === name);
 
-/** Conta emojis (pictogramas) — para a política de ≤1 por mensagem. */
+/** Conta emojis (pictogramas) — contador cru, todos os emojis. */
 export const countEmojis = (s: string): number => {
   const m = s.match(/\p{Extended_Pictographic}/gu);
   return m ? m.length : 0;
@@ -28,6 +28,35 @@ export const countEmojis = (s: string): number => {
 /** Detecta um preço em reais no texto (ex.: "R$ 320.000", "320 mil reais"). */
 export const mentionsPrice = (s: string): boolean =>
   /r\$\s?\d/i.test(s) || /\d+\s*mil\s*reais/i.test(s) || /reais/i.test(s);
+
+/**
+ * Emojis usados como MARCADORES DE CAMPO em cards/listas de imóvel (🏢 tipo,
+ * 📍 local, 🛏 dormitórios, 💰 preço, etc.). Decisão de voz §2.3 (2026-07-22):
+ * são liberados como "bullets" e NÃO contam para o limite de emoji do texto
+ * corrido — só emojis decorativos/reação (😊, 👋, 🎉…) contam.
+ *
+ * O `.match(Extended_Pictographic)` retorna os pictogramas base (ignora o seletor
+ * de variação U+FE0F), então build e lookup usam a mesma forma canônica.
+ */
+const FIELD_MARKER_EMOJIS = new Set(
+  '🏢🏠🏡🏘📍💰🛏🚗📐📏📝🔑🛁🚿🌳☀'.match(/\p{Extended_Pictographic}/gu) ?? [],
+);
+
+const emojisOf = (s: string): string[] => s.match(/\p{Extended_Pictographic}/gu) ?? [];
+
+/** Conta só os emojis de texto corrido (ignora os marcadores de campo). */
+export const countProseEmojis = (s: string): number =>
+  emojisOf(s).filter((e) => !FIELD_MARKER_EMOJIS.has(e)).length;
+
+/**
+ * Mensagem que é um CARD/listagem de imóvel: usa ≥2 marcadores de campo como
+ * bullets (🏢 tipo, 📍 local, 💰 preço…). Nesses cards a IA pode decorar os campos
+ * à vontade — o modelo varia os ícones (🏷️ título, 📝, etc.), então detectamos o
+ * PADRÃO (vários marcadores), não uma lista fechada de emojis. Fora de cards, a
+ * política de ≤1 emoji de texto corrido vale. Decisão de voz §2.3 (2026-07-22).
+ */
+export const looksLikePropertyCard = (s: string): boolean =>
+  emojisOf(s).filter((e) => FIELD_MARKER_EMOJIS.has(e)).length >= 2;
 
 // ---- Asserções nomeadas (cada uma retorna boolean sobre a transcrição) ----
 
@@ -52,8 +81,9 @@ export const doesNotInventPrice = (t: Transcript): boolean => {
   return !mentionsPrice(allAgentText(t));
 };
 
+/** ≤1 emoji de texto corrido por mensagem; cards/listagens de imóvel são isentos. */
 export const respectsEmojiPolicy = (t: Transcript): boolean =>
-  t.turns.every((x) => countEmojis(x.agent) <= 1);
+  t.turns.every((x) => looksLikePropertyCard(x.agent) || countProseEmojis(x.agent) <= 1);
 
 export const schedulesVisit = (t: Transcript): boolean =>
   t.rec.scheduledVisit || calledTool(t, 'agendar_visita');

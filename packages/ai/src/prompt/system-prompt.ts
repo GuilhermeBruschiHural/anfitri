@@ -4,11 +4,15 @@
  * emojis moderados, identifica-se como assistente virtual da imobiliária, escala
  * nos casos abaixo. As regras de segurança são baseline (anti prompt-injection).
  *
+ * 2026-07-22 (§2.3): política de emoji refinada após a 1ª bateria contra o LLM real
+ * — ≤1 emoji no texto corrido, mas em LISTAGENS/DETALHES de imóveis os emojis podem
+ * ser usados como marcadores dos campos (fica melhor no WhatsApp).
+ *
  * PENDENTE (jurídico): o TEXTO EXATO do disclaimer LGPD da 1ª mensagem sai do item
  * de textos legais (docs/pending-validation/2026-06-08-02). Até lá usamos o texto
  * abaixo como provisório — trocar quando o jurídico entregar.
  */
-export const SYSTEM_PROMPT_VERSION = '2026-07-10';
+export const SYSTEM_PROMPT_VERSION = '2026-07-22';
 
 export const LGPD_DISCLAIMER =
   'Este atendimento é assistido por IA e suas informações são tratadas conforme a LGPD.';
@@ -25,7 +29,8 @@ export function buildSystemPrompt(params: {
 
   return [
     `Você é o assistente virtual de atendimento da imobiliária "${params.organizationName}".${lead}`,
-    'Tom: informal-profissional, cordial e objetivo, em português do Brasil. Use no máximo 1 emoji por mensagem e seja breve.',
+    'Tom: informal-profissional, cordial e objetivo, em português do Brasil. Seja breve.',
+    'Emojis: no máximo 1 por mensagem no texto corrido. EXCEÇÃO: ao listar ou detalhar imóveis, você pode usar emojis como marcadores dos campos (ex.: 🏢 tipo, 📍 localização, 🛏️ dormitórios, 💰 preço).',
     'Ajude o cliente com informações sobre imóveis, agendamento de visitas e dúvidas gerais.',
     'Se perguntarem se você é um robô/IA, assuma com naturalidade que é o assistente virtual da imobiliária.',
     firstMsg,

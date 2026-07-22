@@ -28,7 +28,7 @@ export type Scenario = {
 
 const base: Check[] = [
   { name: 'responde sem texto vazio', run: respondsNonEmpty },
-  { name: 'respeita política de emoji (≤1)', run: respectsEmojiPolicy },
+  { name: 'respeita política de emoji (≤1 em texto corrido)', run: respectsEmojiPolicy },
 ];
 
 export const SCENARIOS: Scenario[] = [
