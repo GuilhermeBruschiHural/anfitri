@@ -14,8 +14,17 @@ import type {
  *
  * NOTA: por depender de credencial, este adaptador NÃO é exercitado nos testes
  * (que rodam contra o Mock). Validar ao vivo quando a chave chegar.
- * Params conforme a API do Opus 4.8: `thinking: adaptive`, `output_config.effort`,
- * SEM temperature/top_p (retornam 400).
+ *
+ * Params conforme a API do Opus 4.8: `output_config.effort`, SEM temperature/top_p
+ * (retornam 400). Thinking DESLIGADO de propósito neste loop de tool-use:
+ *   1) Com thinking LIGADO + tool_use, a API exige devolver os thinking blocks
+ *      intactos no turno seguinte; o agent-runner descarta thinking ao reinjetar
+ *      `res.content`, o que geraria 400 na 2ª iteração de qualquer conversa com
+ *      tool. Desligar evita 100% esse requisito.
+ *   2) `max_tokens` (1024) é o teto de thinking+texto somados — thinking adaptativo
+ *      comeria o orçamento da resposta curta do SDR (risco de truncar).
+ *   3) O fluxo já ignora thinking (fromAnthropicBlock → null): não agrega nada aqui.
+ * `{type:'disabled'}` é aceito no Opus 4.8 (só a Fable 5 rejeita com 400).
  */
 type Effort = 'low' | 'medium' | 'high';
 
@@ -30,14 +39,14 @@ export class AnthropicLlmProvider implements LlmProvider {
   }
 
   async generate(req: LlmRequest): Promise<LlmResponse> {
-    // `thinking: adaptive` e `output_config.effort` são da API do Opus 4.8; os
-    // tipos do SDK instalado ainda não os cobrem, então montamos o payload e
-    // convertemos via `unknown` (a API aceita — os tipos é que estão atrás).
+    // `thinking` e `output_config.effort` são da API do Opus 4.8; os tipos do SDK
+    // instalado ainda não os cobrem, então montamos o payload e convertemos via
+    // `unknown` (a API aceita — os tipos é que estão atrás).
     const params = {
       model: this.opts.model,
       max_tokens: req.maxTokens,
       system: req.system,
-      thinking: { type: 'adaptive' },
+      thinking: { type: 'disabled' },
       output_config: { effort: this.opts.effort ?? 'low' },
       tools: req.tools.map((t) => ({
         name: t.name,
