@@ -10,6 +10,7 @@ const NAV: NavItem[] = [
   { label: 'Visão geral', href: '/app', icon: 'home' },
   { label: 'Imóveis', href: '/app/imoveis', icon: 'building' },
   { label: 'Atendimentos', href: '/app/leads', icon: 'chat' },
+  { label: 'Assistente IA', href: '/app/ia', icon: 'sparkles' },
   { label: 'Agenda', href: '/app/agenda', icon: 'calendar' },
   { label: 'Documentos', href: '/app/documentos', icon: 'doc' },
   { label: 'Equipe', href: '/app/equipe', icon: 'users' },

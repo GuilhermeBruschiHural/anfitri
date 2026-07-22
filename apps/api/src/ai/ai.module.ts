@@ -10,7 +10,9 @@ import { ConfigModule } from '../config/config.module';
 import { ConfigService } from '../config/config.service';
 import { ConversationModule } from '../conversation/conversation.module';
 import { AgentService } from './agent.service';
-import { AGENT_TOOLS, LLM_PROVIDER, WHATSAPP_CLIENT } from './ai.tokens';
+import { AGENT_TOOLS, LLM_PROVIDER, PLAYGROUND_TOOLS, WHATSAPP_CLIENT } from './ai.tokens';
+import { PlaygroundController } from './playground.controller';
+import { AiPlaygroundService } from './playground.service';
 import { handoverTool } from './tools/handover.tool';
 import { propertyDetailTool } from './tools/property-detail.tool';
 import { propertySearchTool } from './tools/property-search.tool';
@@ -25,8 +27,10 @@ import { updateProfileTool } from './tools/update-profile.tool';
  */
 @Module({
   imports: [ConfigModule, ConversationModule],
+  controllers: [PlaygroundController],
   providers: [
     AgentService,
+    AiPlaygroundService,
     {
       provide: AGENT_TOOLS,
       useValue: [
@@ -37,6 +41,11 @@ import { updateProfileTool } from './tools/update-profile.tool';
         scheduleVisitTool,
         handoverTool,
       ],
+    },
+    {
+      // Playground: só consulta o catálogo, nunca escreve (sem visita/interesse/handover).
+      provide: PLAYGROUND_TOOLS,
+      useValue: [propertySearchTool, propertyDetailTool],
     },
     {
       provide: LLM_PROVIDER,
