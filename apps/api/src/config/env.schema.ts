@@ -38,6 +38,16 @@ export const envSchema = z.object({
   AI_MAX_REPLIES_PER_MIN: z.coerce.number().int().positive().max(60).default(10),
   META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
   META_APP_SECRET: z.string().optional(), // assinatura HMAC do webhook (obrigatório em prod quando IA ativa)
+
+  // Evolution API (WhatsApp self-hosted) — canal ALTERNATIVO ao Meta, p/ TESTE.
+  // §11.1: modo Baileys é NÃO oficial (risco de ban) — só para número de teste;
+  // produção deve usar o Meta oficial. Presença de EVOLUTION_API_URL seleciona
+  // este canal na factory. A instância/apikey ficam na WhatsappAccount da org
+  // (phoneNumberId = nome da instância; accessToken = apikey). Ver ADR-0004.
+  EVOLUTION_API_URL: z.string().url().optional(),
+  // Token secreto que a Evolution deve enviar no webhook (?token= ou header) —
+  // protege o endpoint público (não há HMAC como no Meta).
+  EVOLUTION_WEBHOOK_TOKEN: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

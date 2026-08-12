@@ -5,7 +5,12 @@ import {
   MockLlmProvider,
   mockText,
 } from '@imobia/ai';
-import { MetaWhatsappClient, MockWhatsappClient, type WhatsappClient } from '@imobia/whatsapp';
+import {
+  EvolutionWhatsappClient,
+  MetaWhatsappClient,
+  MockWhatsappClient,
+  type WhatsappClient,
+} from '@imobia/whatsapp';
 import { ConfigModule } from '../config/config.module';
 import { ConfigService } from '../config/config.service';
 import { ConversationModule } from '../conversation/conversation.module';
@@ -66,8 +71,13 @@ import { updateProfileTool } from './tools/update-profile.tool';
     {
       provide: WHATSAPP_CLIENT,
       inject: [ConfigService],
-      useFactory: (config: ConfigService): WhatsappClient =>
-        config.isProduction ? new MetaWhatsappClient() : new MockWhatsappClient(),
+      useFactory: (config: ConfigService): WhatsappClient => {
+        // Evolution API (self-hosted) tem prioridade quando configurada — canal de
+        // TESTE (§11.1/ADR-0004). Sem ela: Meta oficial em prod, mock em dev.
+        const evolutionUrl = config.env.EVOLUTION_API_URL;
+        if (evolutionUrl) return new EvolutionWhatsappClient(evolutionUrl);
+        return config.isProduction ? new MetaWhatsappClient() : new MockWhatsappClient();
+      },
     },
   ],
   exports: [AgentService],

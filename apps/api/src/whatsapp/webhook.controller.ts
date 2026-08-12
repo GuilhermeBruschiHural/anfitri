@@ -1,8 +1,13 @@
 import { Body, Controller, Get, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { extractInboundMessages, verifyChallengeToken } from '@imobia/whatsapp';
+import {
+  extractEvolutionInboundMessages,
+  extractInboundMessages,
+  verifyChallengeToken,
+} from '@imobia/whatsapp';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ConfigService } from '../config/config.service';
+import { EvolutionWebhookGuard } from './evolution-webhook.guard';
 import { InboundService } from './inbound.service';
 import { MetaSignatureGuard } from './meta-signature.guard';
 
@@ -48,6 +53,29 @@ export class WebhookController {
       messages = extractInboundMessages(body);
     } catch {
       // Payload que não é de mensagem (status, etc.) — apenas ACK.
+      return { received: true };
+    }
+    for (const msg of messages) {
+      await this.inbound.ingest(msg);
+    }
+    return { received: true };
+  }
+
+  /**
+   * Webhook da Evolution API (canal self-hosted, p/ teste — ADR-0004). Autenticado
+   * por token compartilhado (guard), não por HMAC. Parseia o evento `messages.upsert`
+   * para o mesmo formato normalizado e reusa a ingestão. ACK 200 imediato.
+   */
+  @Throttle({ default: { ttl: 60_000, limit: 120 } })
+  @UseGuards(EvolutionWebhookGuard)
+  @Post('evolution')
+  @HttpCode(200)
+  async receiveEvolution(@Body() body: unknown): Promise<{ received: true }> {
+    let messages;
+    try {
+      messages = extractEvolutionInboundMessages(body);
+    } catch {
+      // Evento que não é de mensagem (connection.update, etc.) — apenas ACK.
       return { received: true };
     }
     for (const msg of messages) {
