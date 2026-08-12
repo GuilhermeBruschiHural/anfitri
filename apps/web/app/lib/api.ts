@@ -28,6 +28,15 @@ async function send<T>(method: 'POST' | 'PATCH', path: string, body: unknown): P
   return res.json() as Promise<T>;
 }
 
+export async function apiGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { credentials: 'include' });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(res.status, data.message ?? 'Erro ao carregar');
+  }
+  return res.json() as Promise<T>;
+}
+
 export function apiPost<T>(path: string, body: unknown): Promise<T> {
   return send<T>('POST', path, body);
 }
