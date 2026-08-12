@@ -5,9 +5,18 @@
 ### Concluído
 - [feat/whatsapp] **Canal Evolution API (WhatsApp self-hosted) — alternativa ao Meta p/ testar o loop real (ADR-0004).** A verificação Meta leva 5–15 dias; o humano tem uma Evolution no Oracle. Como nossa camada de WhatsApp é ports+adapters, foi acréscimo aditivo: `EvolutionWhatsappClient` (envio v2, mapeia phoneNumberId→instância / accessToken→apikey), `extractEvolutionInboundMessages` (parser do `messages.upsert` → mesmo `InboundMessage`, reusa ingestão/idempotência/multi-tenant), rota `POST /api/webhooks/whatsapp/evolution` protegida por token compartilhado (sem HMAC como o Meta), e factory que prioriza Evolution quando `EVOLUTION_API_URL` está setada (senão Meta/Mock). Sem mudança de schema (org conecta a instância pela tela existente). +12 testes (parser 8 + client 4; 24 no pacote whatsapp). Boot ok, rota registra (401 sem token). ⚠️ §11.1: modo Baileys é não oficial — só p/ número de TESTE; produção reavaliar. **Bloqueio p/ o teste real: infos da Evolution + URL pública (ver INBOX).**
 
+- [feat/crm,ai] **CRM fixes 2 e 3 (do pedido de melhorias).** (2) IA busca imóvel por **nome/localização**, não só código: `buscar_imoveis` ganhou `query` (texto livre em título/descrição/portal/bairro/cidade/código, combinado via AND); `detalhe_imovel` aceita **código OU nome** e **desambigua** quando o nome casa com vários (unidades do mesmo prédio). (3) **Código interno auto-gerado** sequencial por org+tipo (ex.: AP-0001) quando não informado. +7 testes (161 na API). **Validado ao vivo**: pergunta por nome ("Studio compacto") → IA chama `detalhe_imovel` e retorna o imóvel (antes só por código).
+
+### Decisões desta sessão (do pedido grande de 2026-07-23)
+- **Onboarding QR automático (Evolution)**: aprovado como peça #1. Falta `EVOLUTION_API_KEY` global + URL público (ver INBOX). Backend a construir (provisioning + `connection.update` → auto-registro + tela de QR).
+- **Config da IA por org**: "prompt livre + base segura" (cada org customiza tom/estratégia por cima da base validada, que nunca é sobrescrita). A construir; redação do item 5 (espelhar tom do lead) vai p/ validação §2.3.
+- **Demo "todos os imóveis de Londrina" (item 9)**: pedido era scraping de portais — **NÃO faço** (§11: ToS proíbe, risco legal). Recomendei **catálogo demo curado**; aguardo confirmação (ou fonte licenciada).
+
 ### Próximo
-- Ligar/testar o loop real assim que as infos da Evolution chegarem (INBOX).
-- Fechar o **briefing automático de visita** por IA (§4.4.3 / §10.1) — buildável sem chave nova.
+- **CRM fixes 1 e 4** (sem chave): documentos por tipo; dedup na criação de imóvel (mesmo prédio → dar opções).
+- **Onboarding QR** (quando a `EVOLUTION_API_KEY` global + URL público chegarem).
+- **Config de IA por org** (prompt livre + base segura) + **follow-up** (precisa do seu arquivo/spec).
+- **Briefing automático de visita** por IA (§4.4.3 / §10.1) — buildável sem chave.
 
 ## 2026-07-22
 
