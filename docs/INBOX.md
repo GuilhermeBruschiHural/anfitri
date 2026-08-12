@@ -4,12 +4,10 @@
 
 ## Bloqueantes (alta prioridade)
 
-- [ ] **Testar WhatsApp real via Evolution API** (decisão de 2026-07-23, ADR-0004 — alternativa ao Meta p/ destravar o teste sem esperar a verificação Meta). O adapter Evolution já está pronto e testado. Pra ligar, preciso de você:
-  - `EVOLUTION_API_URL` (base do seu Oracle) e `EVOLUTION_WEBHOOK_TOKEN` (um segredo que você escolhe) no `.env`;
-  - criar a **instância nova** na Evolution e me dizer o **nome** dela + a **apikey** (você conecta na tela Configurações → WhatsApp: instância no campo do número, apikey no campo do token);
-  - configurar o **webhook** da instância (evento `messages.upsert`) apontando pra `SUA_API/api/webhooks/whatsapp/evolution?token=<EVOLUTION_WEBHOOK_TOKEN>`;
-  - **URL pública** da nossa API (deploy no Oracle ou túnel cloudflared/ngrok) pra Evolution alcançar o webhook;
-  - confirmar se sua Evolution é **v1 ou v2** (implementei v2; v1 é um ajuste pequeno).
+- [x] **Onboarding automático por QR (Evolution v2.3.7) — FUNCIONAL** (2026-07-23, ADR-0004). Você colou `EVOLUTION_API_URL` + `EVOLUTION_API_KEY` (global). O trial já cria a instância, gera o QR e registra o número **sozinho** (detecção por polling, sem URL público). Validado ao vivo (QR real do seu servidor). Tela em Configurações → WhatsApp → "Conectar por QR Code".
+- [ ] **Falta só pra RECEBER mensagens** (cliente → IA): a Evolution precisa entregar os eventos `messages.upsert` no nosso webhook, o que exige:
+  - `EVOLUTION_WEBHOOK_TOKEN=<um segredo que você escolhe>` no `.env` (protege o webhook);
+  - **URL pública** da nossa API (deploy no Oracle, ou túnel cloudflared/ngrok) — quando ela existir, eu já configuro o webhook da instância automaticamente no create.
   - ⚠️ §11.1: modo Baileys é não oficial (risco de ban) — ok p/ número de teste; produção reavaliar (Meta oficial ou Evolution Cloud API).
 - [ ] **Credenciais Meta** (caminho oficial p/ produção): `META_APP_SECRET` + `META_WEBHOOK_VERIFY_TOKEN`. Não bloqueia o teste via Evolution. Ver [pending-validation/2026-07-09-02](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md).
 - [ ] **Colocar `ANTHROPIC_API_KEY` (+ `ENCRYPTION_KEY`) no `.env`** quando puder: assim eu **acendo a IA real** e rodo a **bateria de validação (§3.5)** com `pnpm --filter @imobia/ai test:battery` — ela testa 12 cenários (saudação/LGPD, escalonamento, anti-alucinação de preço, anti-vazamento) e gera o relatório em `docs/ai-validation-reports/`. Enquanto isso a bateria já está pronta e passa em CI contra o mock.
