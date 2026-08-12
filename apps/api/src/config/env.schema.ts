@@ -45,6 +45,9 @@ export const envSchema = z.object({
   // este canal na factory. A instância/apikey ficam na WhatsappAccount da org
   // (phoneNumberId = nome da instância; accessToken = apikey). Ver ADR-0004.
   EVOLUTION_API_URL: z.string().url().optional(),
+  // apikey GLOBAL/admin do servidor Evolution — usada para PROVISIONAR instâncias
+  // (criar/QR/estado) no onboarding automático. Diferente da apikey por instância.
+  EVOLUTION_API_KEY: z.string().optional(),
   // Token secreto que a Evolution deve enviar no webhook (?token= ou header) —
   // protege o endpoint público (não há HMAC como no Meta).
   EVOLUTION_WEBHOOK_TOKEN: z.string().optional(),

@@ -17,16 +17,38 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SessionGuard, type SessionUser } from '../auth/session.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { type WhatsappAccountView, WhatsappAccountService } from './whatsapp-account.service';
+import {
+  type ConnectionStatus,
+  type QrConnectResult,
+  WhatsappProvisioningService,
+} from './whatsapp-provisioning.service';
 
 @Controller('api/whatsapp/account')
 @UseGuards(SessionGuard)
 export class WhatsappAccountController {
-  constructor(private readonly accounts: WhatsappAccountService) {}
+  constructor(
+    private readonly accounts: WhatsappAccountService,
+    private readonly provisioning: WhatsappProvisioningService,
+  ) {}
 
   /** Conta da imobiliária (qualquer membro; sem o token). */
   @Get()
   get(@CurrentUser() user: SessionUser | undefined): Promise<WhatsappAccountView> {
     return this.accounts.get(requireOrg(user));
+  }
+
+  /** Onboarding automático: cria a instância na Evolution e devolve o QR. OWNER/ADMIN. */
+  @Post('qr')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.ADMIN)
+  startQr(@CurrentUser() user: SessionUser | undefined): Promise<QrConnectResult> {
+    return this.provisioning.startQrConnect(requireOrg(user));
+  }
+
+  /** Polling do status da conexão do QR (finaliza a conta ao conectar). */
+  @Get('qr/status')
+  qrStatus(@CurrentUser() user: SessionUser | undefined): Promise<ConnectionStatus> {
+    return this.provisioning.checkConnection(requireOrg(user));
   }
 
   /** Conecta/atualiza o número — OWNER/ADMIN. */

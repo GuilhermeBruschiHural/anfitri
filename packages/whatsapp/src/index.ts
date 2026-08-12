@@ -12,3 +12,4 @@ export * from './mock-whatsapp.client';
 export * from './meta-whatsapp.client';
 export * from './evolution-whatsapp.client';
 export * from './evolution-webhook.schema';
+export * from './evolution-admin.client';
