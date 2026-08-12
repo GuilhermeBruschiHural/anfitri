@@ -1,10 +1,17 @@
 # INBOX — Itens pendentes de validação
 
-Última atualização: 2026-07-10
+Última atualização: 2026-07-23
 
 ## Bloqueantes (alta prioridade)
 
-- [ ] **Credenciais Meta** (você já tem Anthropic + Encryption): falta obter e me passar `META_APP_SECRET` e `META_WEBHOOK_VERIFY_TOKEN`. Só o webhook do WhatsApp em produção depende disto — o resto do MVP segue em mock. Ver [pending-validation/2026-07-09-02](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md).
+- [ ] **Testar WhatsApp real via Evolution API** (decisão de 2026-07-23, ADR-0004 — alternativa ao Meta p/ destravar o teste sem esperar a verificação Meta). O adapter Evolution já está pronto e testado. Pra ligar, preciso de você:
+  - `EVOLUTION_API_URL` (base do seu Oracle) e `EVOLUTION_WEBHOOK_TOKEN` (um segredo que você escolhe) no `.env`;
+  - criar a **instância nova** na Evolution e me dizer o **nome** dela + a **apikey** (você conecta na tela Configurações → WhatsApp: instância no campo do número, apikey no campo do token);
+  - configurar o **webhook** da instância (evento `messages.upsert`) apontando pra `SUA_API/api/webhooks/whatsapp/evolution?token=<EVOLUTION_WEBHOOK_TOKEN>`;
+  - **URL pública** da nossa API (deploy no Oracle ou túnel cloudflared/ngrok) pra Evolution alcançar o webhook;
+  - confirmar se sua Evolution é **v1 ou v2** (implementei v2; v1 é um ajuste pequeno).
+  - ⚠️ §11.1: modo Baileys é não oficial (risco de ban) — ok p/ número de teste; produção reavaliar (Meta oficial ou Evolution Cloud API).
+- [ ] **Credenciais Meta** (caminho oficial p/ produção): `META_APP_SECRET` + `META_WEBHOOK_VERIFY_TOKEN`. Não bloqueia o teste via Evolution. Ver [pending-validation/2026-07-09-02](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md).
 - [ ] **Colocar `ANTHROPIC_API_KEY` (+ `ENCRYPTION_KEY`) no `.env`** quando puder: assim eu **acendo a IA real** e rodo a **bateria de validação (§3.5)** com `pnpm --filter @imobia/ai test:battery` — ela testa 12 cenários (saudação/LGPD, escalonamento, anti-alucinação de preço, anti-vazamento) e gera o relatório em `docs/ai-validation-reports/`. Enquanto isso a bateria já está pronta e passa em CI contra o mock.
 
 ## Não bloqueantes

@@ -1,5 +1,14 @@
 # STATUS
 
+## 2026-07-23
+
+### Concluído
+- [feat/whatsapp] **Canal Evolution API (WhatsApp self-hosted) — alternativa ao Meta p/ testar o loop real (ADR-0004).** A verificação Meta leva 5–15 dias; o humano tem uma Evolution no Oracle. Como nossa camada de WhatsApp é ports+adapters, foi acréscimo aditivo: `EvolutionWhatsappClient` (envio v2, mapeia phoneNumberId→instância / accessToken→apikey), `extractEvolutionInboundMessages` (parser do `messages.upsert` → mesmo `InboundMessage`, reusa ingestão/idempotência/multi-tenant), rota `POST /api/webhooks/whatsapp/evolution` protegida por token compartilhado (sem HMAC como o Meta), e factory que prioriza Evolution quando `EVOLUTION_API_URL` está setada (senão Meta/Mock). Sem mudança de schema (org conecta a instância pela tela existente). +12 testes (parser 8 + client 4; 24 no pacote whatsapp). Boot ok, rota registra (401 sem token). ⚠️ §11.1: modo Baileys é não oficial — só p/ número de TESTE; produção reavaliar. **Bloqueio p/ o teste real: infos da Evolution + URL pública (ver INBOX).**
+
+### Próximo
+- Ligar/testar o loop real assim que as infos da Evolution chegarem (INBOX).
+- Fechar o **briefing automático de visita** por IA (§4.4.3 / §10.1) — buildável sem chave nova.
+
 ## 2026-07-22
 
 > Chave `ANTHROPIC_API_KEY` chegou no `.env`. **Primeira chamada real à Anthropic** — a IA acendeu (Opus 4.8), fora do modo mock.
