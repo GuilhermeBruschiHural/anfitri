@@ -78,30 +78,71 @@ describe('tools do agente', () => {
       expect(await propertySearchTool.execute({}, ctx)).toMatch(/nenhum imóvel/i);
     });
 
-    it('maxPriceBRL vira teto em centavos (venda OU locação)', async () => {
+    it('maxPriceBRL vira teto em centavos (venda OU locação) dentro do AND', async () => {
       m.propFindMany.mockResolvedValue([]);
       await propertySearchTool.execute({ maxPriceBRL: 5000 }, ctx);
-      const where = m.propFindMany.mock.calls[0]![0].where as { OR?: unknown[] };
-      expect(where.OR).toEqual([
+      const where = m.propFindMany.mock.calls[0]![0].where as { AND?: Array<{ OR?: unknown[] }> };
+      expect(where.AND?.[0]?.OR).toEqual([
         { salePriceCents: { lte: 500000n } },
         { rentPriceCents: { lte: 500000n } },
       ]);
     });
+
+    it('query faz busca livre (OR em título/descrição/bairro/cidade/código)', async () => {
+      m.propFindMany.mockResolvedValue([]);
+      await propertySearchTool.execute({ query: 'Aurora' }, ctx);
+      const where = m.propFindMany.mock.calls[0]![0].where as {
+        AND?: Array<{ OR?: Array<Record<string, unknown>> }>;
+      };
+      const or = where.AND?.[0]?.OR ?? [];
+      expect(or).toContainEqual({ title: { contains: 'Aurora', mode: 'insensitive' } });
+      expect(or.some((c) => 'internalCode' in c)).toBe(true);
+    });
   });
 
   describe('propertyDetailTool', () => {
-    it('busca por internalCode escopado na org; imóvel inexistente', async () => {
-      m.propFindFirst.mockResolvedValue(null);
-      const out = await propertyDetailTool.execute({ internalCode: 'X' }, ctx);
+    it('acha por código exato, escopado na org', async () => {
+      m.propFindFirst.mockResolvedValue({
+        internalCode: 'AP-0001', title: 'Apto Centro', status: 'AVAILABLE',
+        neighborhood: 'Centro', city: 'Londrina', state: 'PR', bedrooms: 2, salePriceCents: 32000000n,
+      });
+      const out = await propertyDetailTool.execute({ query: 'AP-0001' }, ctx);
       const where = m.propFindFirst.mock.calls[0]![0].where as Record<string, unknown>;
-      expect(where.organizationId).toBe('org-1');
-      expect(where.internalCode).toBe('X');
-      expect(out).toMatch(/não encontrado/i);
+      expect(where.organizationId).toBe('org-1'); // escopo do ctx
+      expect(where.internalCode).toEqual({ equals: 'AP-0001', mode: 'insensitive' });
+      expect(out).toContain('Apto Centro');
     });
 
-    it('imóvel não disponível é sinalizado', async () => {
+    it('acha por NOME quando não é código (1 resultado)', async () => {
+      m.propFindFirst.mockResolvedValue(null); // não casa como código
+      m.propFindMany.mockResolvedValue([
+        { internalCode: 'AP-0002', title: 'Residencial Aurora', status: 'AVAILABLE', neighborhood: 'Gleba', city: 'Londrina', state: 'PR', bedrooms: 3 },
+      ]);
+      const out = await propertyDetailTool.execute({ query: 'Aurora' }, ctx);
+      expect(out).toContain('Residencial Aurora');
+    });
+
+    it('desambigua quando o nome casa com vários (mesmo prédio)', async () => {
+      m.propFindFirst.mockResolvedValue(null);
+      m.propFindMany.mockResolvedValue([
+        { internalCode: 'AP-01', title: 'Ed. Aurora ap 101', status: 'AVAILABLE', neighborhood: 'Gleba', city: 'Londrina', state: 'PR', bedrooms: 2, salePriceCents: 30000000n },
+        { internalCode: 'AP-02', title: 'Ed. Aurora ap 202', status: 'AVAILABLE', neighborhood: 'Gleba', city: 'Londrina', state: 'PR', bedrooms: 3, salePriceCents: 40000000n },
+      ]);
+      const out = await propertyDetailTool.execute({ query: 'Aurora' }, ctx);
+      expect(out).toMatch(/escolher/i);
+      expect(out).toContain('AP-01');
+      expect(out).toContain('AP-02');
+    });
+
+    it('nada encontrado por código nem nome', async () => {
+      m.propFindFirst.mockResolvedValue(null);
+      m.propFindMany.mockResolvedValue([]);
+      expect(await propertyDetailTool.execute({ query: 'zzz' }, ctx)).toMatch(/não encontrado/i);
+    });
+
+    it('imóvel por código não disponível é sinalizado', async () => {
       m.propFindFirst.mockResolvedValue({ title: 'Casa', status: 'SOLD', neighborhood: 'X', city: 'Y', state: 'SP' });
-      expect(await propertyDetailTool.execute({ internalCode: 'X' }, ctx)).toMatch(/não está mais disponível/i);
+      expect(await propertyDetailTool.execute({ query: 'CA-1' }, ctx)).toMatch(/não está mais disponível/i);
     });
   });
 

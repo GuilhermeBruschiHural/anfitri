@@ -4,6 +4,9 @@ import type { AgentTool, ToolContext } from '@imobia/ai';
 import { z } from 'zod';
 
 const argsSchema = z.object({
+  // Busca livre por nome/descrição/localização (ex.: "Residencial Aurora",
+  // "cobertura Gleba Palhano"). Casa em título, descrição, título de portal, bairro e cidade.
+  query: z.string().trim().min(1).optional(),
   purpose: z.nativeEnum(PropertyPurpose).optional(),
   type: z.nativeEnum(PropertyType).optional(),
   neighborhood: z.string().trim().min(1).optional(),
@@ -26,11 +29,15 @@ const priceLabel = (sale: bigint | null, rent: bigint | null): string => {
 export const propertySearchTool: AgentTool = {
   name: 'buscar_imoveis',
   description:
-    'Busca imóveis disponíveis da imobiliária por critérios (pretensão, tipo, bairro, cidade, mínimo de dormitórios). Use quando o cliente descrever o que procura.',
+    'Busca imóveis disponíveis da imobiliária por nome/texto livre (query) e/ou critérios (pretensão, tipo, bairro, cidade, mínimo de dormitórios, preço). Use quando o cliente descrever o que procura OU citar um imóvel pelo nome/empreendimento.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: {
+      query: {
+        type: 'string',
+        description: 'Texto livre: nome do imóvel/empreendimento, características ou localização',
+      },
       purpose: { type: 'string', enum: Object.values(PropertyPurpose), description: 'Pretensão' },
       type: { type: 'string', enum: Object.values(PropertyType), description: 'Tipo do imóvel' },
       neighborhood: { type: 'string', description: 'Bairro' },
@@ -54,11 +61,28 @@ export const propertySearchTool: AgentTool = {
     if (a.neighborhood) where.neighborhood = { contains: a.neighborhood, mode: 'insensitive' };
     if (a.city) where.city = { contains: a.city, mode: 'insensitive' };
     if (a.minBedrooms != null) where.bedrooms = { gte: a.minBedrooms };
+
+    // Vários grupos OR combinam via AND (não podem sobrescrever `where.OR`).
+    const and: Prisma.PropertyWhereInput[] = [];
+    if (a.query) {
+      const q = a.query;
+      and.push({
+        OR: [
+          { title: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
+          { portalTitle: { contains: q, mode: 'insensitive' } },
+          { neighborhood: { contains: q, mode: 'insensitive' } },
+          { city: { contains: q, mode: 'insensitive' } },
+          { internalCode: { contains: q, mode: 'insensitive' } },
+        ],
+      });
+    }
     if (a.maxPriceBRL != null) {
       const cents = BigInt(Math.round(a.maxPriceBRL * 100));
       // teto no preço de venda OU de locação (o que existir no imóvel).
-      where.OR = [{ salePriceCents: { lte: cents } }, { rentPriceCents: { lte: cents } }];
+      and.push({ OR: [{ salePriceCents: { lte: cents } }, { rentPriceCents: { lte: cents } }] });
     }
+    if (and.length > 0) where.AND = and;
 
     const rows = await prisma.property.findMany({
       where,

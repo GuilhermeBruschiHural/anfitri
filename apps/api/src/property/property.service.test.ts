@@ -55,6 +55,8 @@ describe('PropertyService', () => {
     findManyMock.mockReset();
     findFirstMock.mockReset();
     updateMock.mockReset();
+    // default: sem imóveis existentes → auto-código começa em -0001.
+    findManyMock.mockResolvedValue([]);
     service = new PropertyService();
   });
 
@@ -71,6 +73,44 @@ describe('PropertyService', () => {
     expect(arg.data.rentPriceCents).toBeNull();
     // não vaza centavos como número para o Prisma
     expect(typeof arg.data.salePriceCents).toBe('bigint');
+  });
+
+  it('gera código interno sequencial quando ausente (AP-0001)', async () => {
+    findManyMock.mockResolvedValue([]); // nenhum imóvel com prefixo AP- ainda
+    createMock.mockResolvedValue({ id: 'prop-1' });
+
+    await service.create('org-1', baseData); // baseData.type = APARTMENT, sem internalCode
+
+    const arg = createMock.mock.calls[0]![0] as { data: { internalCode?: string } };
+    expect(arg.data.internalCode).toBe('AP-0001');
+    // escopa a busca do próximo código na org + prefixo do tipo
+    const findWhere = findManyMock.mock.calls[0]![0].where as Record<string, unknown>;
+    expect(findWhere.organizationId).toBe('org-1');
+    expect(findWhere.internalCode).toEqual({ startsWith: 'AP-' });
+  });
+
+  it('incrementa a partir do maior código existente', async () => {
+    findManyMock.mockResolvedValue([
+      { internalCode: 'AP-0003' },
+      { internalCode: 'AP-0001' },
+      { internalCode: 'AP-invalido' }, // ignorado (não casa o padrão)
+    ]);
+    createMock.mockResolvedValue({ id: 'prop-2' });
+
+    await service.create('org-1', baseData);
+
+    const arg = createMock.mock.calls[0]![0] as { data: { internalCode?: string } };
+    expect(arg.data.internalCode).toBe('AP-0004');
+  });
+
+  it('respeita o código informado pelo usuário (sem auto-gerar)', async () => {
+    createMock.mockResolvedValue({ id: 'prop-3' });
+
+    await service.create('org-1', { ...baseData, internalCode: 'MEU-99' } as CreatePropertyData);
+
+    expect(findManyMock).not.toHaveBeenCalled(); // não busca próximo código
+    const arg = createMock.mock.calls[0]![0] as { data: { internalCode?: string } };
+    expect(arg.data.internalCode).toBe('MEU-99');
   });
 
   it('mapeia BigInt para number na listagem', async () => {

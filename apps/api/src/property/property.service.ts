@@ -55,7 +55,33 @@ export type PropertyDetail = Omit<PropertyRow, MoneyField> & Record<MoneyField, 
 @Injectable()
 export class PropertyService {
   async create(organizationId: string, data: CreatePropertyData): Promise<{ id: string }> {
-    return this.insert(organizationId, data, 'manual');
+    // Código interno auto-gerado quando o usuário não informa (sequencial por
+    // org + tipo, ex.: AP-0001). Se vier preenchido, respeita o do usuário.
+    const withCode = data.internalCode?.trim()
+      ? data
+      : { ...data, internalCode: await this.nextInternalCode(organizationId, data.type) };
+    return this.insert(organizationId, withCode, 'manual');
+  }
+
+  /**
+   * Próximo código interno sequencial para (org, tipo): `<PREFIXO>-<NNNN>`, onde
+   * o prefixo são as 2 primeiras letras do tipo. Lê o maior sufixo existente e
+   * incrementa. Sem constraint de unicidade no schema; corrida é improvável no
+   * uso manual (um usuário criando por vez).
+   */
+  private async nextInternalCode(organizationId: string, type: string): Promise<string> {
+    const prefix = (type.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'IM');
+    const rows = await prisma.property.findMany({
+      where: { organizationId, internalCode: { startsWith: `${prefix}-` } },
+      select: { internalCode: true },
+    });
+    const re = new RegExp(`^${prefix}-(\\d+)$`);
+    let max = 0;
+    for (const r of rows) {
+      const m = r.internalCode?.match(re);
+      if (m) max = Math.max(max, Number.parseInt(m[1]!, 10));
+    }
+    return `${prefix}-${String(max + 1).padStart(4, '0')}`;
   }
 
   /** Grava um imóvel convertendo os campos monetários para BigInt. `source` distingue origem. */
