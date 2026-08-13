@@ -53,6 +53,8 @@ export class WhatsappProvisioningService {
     const instanceName = `imobia-${organizationId.slice(-8).toLowerCase()}-${randomBytes(3).toString('hex')}`;
     const webhook = this.webhookConfig();
     const created = await admin.createInstance(instanceName, webhook);
+    // Garante o webhook também via set (algumas versões não o aplicam no create).
+    if (webhook) await admin.setWebhook(created.instanceName, webhook);
 
     const accessTokenEncrypted = this.encryption.encrypt(created.apikey);
     const common = {
@@ -104,10 +106,10 @@ export class WhatsappProvisioningService {
   /** Webhook das mensagens recebidas — só configura se houver token + URL alcançável. */
   private webhookConfig(): { url: string; token: string } | undefined {
     const token = this.config.env.EVOLUTION_WEBHOOK_TOKEN;
-    const apiUrl = this.config.env.API_URL;
     if (!token) return undefined;
-    // Evita apontar o webhook para localhost (Evolution não alcançaria).
-    if (/localhost|127\.0\.0\.1/.test(apiUrl)) return undefined;
-    return { url: `${apiUrl.replace(/\/+$/, '')}/api/webhooks/whatsapp/evolution`, token };
+    // Prefere a base PÚBLICA dedicada (túnel/deploy); cai no API_URL se não for localhost.
+    const base = this.config.env.EVOLUTION_WEBHOOK_URL ?? this.config.env.API_URL;
+    if (/localhost|127\.0\.0\.1/.test(base)) return undefined; // Evolution não alcançaria
+    return { url: `${base.replace(/\/+$/, '')}/api/webhooks/whatsapp/evolution`, token };
   }
 }

@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   acctCreate: vi.fn(),
   acctUpdate: vi.fn(),
   createInstance: vi.fn(),
+  setWebhook: vi.fn(),
   fetchInfo: vi.fn(),
   deleteInstance: vi.fn(),
 }));
@@ -19,6 +20,7 @@ vi.mock('@imobia/database', () => ({
 vi.mock('@imobia/whatsapp', () => ({
   EvolutionAdminClient: vi.fn().mockImplementation(() => ({
     createInstance: m.createInstance,
+    setWebhook: m.setWebhook,
     fetchInfo: m.fetchInfo,
     deleteInstance: m.deleteInstance,
   })),

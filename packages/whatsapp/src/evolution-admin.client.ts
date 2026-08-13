@@ -79,6 +79,24 @@ export class EvolutionAdminClient {
     };
   }
 
+  /** (Re)configura o webhook das mensagens de uma instância (v2). Idempotente. */
+  async setWebhook(instanceName: string, webhook: EvolutionWebhookConfig): Promise<void> {
+    const body = {
+      webhook: {
+        enabled: true,
+        url: `${webhook.url}?token=${encodeURIComponent(webhook.token)}`,
+        byEvents: false,
+        base64: false,
+        events: ['MESSAGES_UPSERT', 'CONNECTION_UPDATE'],
+      },
+    };
+    await fetch(this.url(`/webhook/set/${encodeURIComponent(instanceName)}`), {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify(body),
+    }).catch(() => undefined);
+  }
+
   /** QR atual (para refresh enquanto o cliente não escaneou). */
   async getQrCode(instanceName: string): Promise<{ base64: string | null; pairingCode: string | null }> {
     const res = await fetch(this.url(`/instance/connect/${encodeURIComponent(instanceName)}`), {

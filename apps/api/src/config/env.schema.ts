@@ -51,6 +51,10 @@ export const envSchema = z.object({
   // Token secreto que a Evolution deve enviar no webhook (?token= ou header) —
   // protege o endpoint público (não há HMAC como no Meta).
   EVOLUTION_WEBHOOK_TOKEN: z.string().optional(),
+  // Base PÚBLICA da nossa API p/ o webhook das mensagens recebidas (túnel/deploy).
+  // Se ausente, cai no API_URL (desde que não seja localhost). A Evolution só
+  // consegue ENTREGAR mensagens recebidas quando isto aponta p/ uma URL alcançável.
+  EVOLUTION_WEBHOOK_URL: z.string().url().optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
