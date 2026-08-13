@@ -92,7 +92,7 @@ baixo (precisa adivinhar um e-mail convidado dentro da janela de 7 dias).
 ### BT-011 — Rate limiting em endpoints sensíveis (resolvido — 2026-06-16)
 Implementado em duas camadas: **@fastify/rate-limit** (`global: false`) na ponte de auth `/api/auth/*` (20/min por IP, anti brute-force, 429 com mensagem PT) — necessário porque essa rota roda fora do Nest; e **@nestjs/throttler** (`APP_GUARD` global, default 200/min por IP) nos controllers Nest, com `@Throttle` apertando o upload de fotos para 30/min e `@SkipThrottle` isentando `/health`. Testes: integração do throttler (`app.throttler.test.ts`) + e2e (`scripts/e2e-rate-limit.sh`, 7/7). Follow-ups: BT-012 (trustProxy) e BT-013 (storage multi-instância).
 
-### BT-022 — Bundle da landing imersiva (Three.js ~288KB) (baixa)
+### BT-022 — Bundle da landing imersiva (RESOLVIDO 2026-08-13) (baixa)
 A rota `/preview` (nova landing GSAP + Three.js, ADR-0005) fica ~288KB First Load
 JS pelo peso do Three.js — acima do alvo de 200KB (§4.7), porém isolada dessa rota
 (o app `/app/*` não é afetado). Se a direção for aprovada: dynamic-import do

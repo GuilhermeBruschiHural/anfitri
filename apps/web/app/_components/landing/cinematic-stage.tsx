@@ -1,31 +1,52 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type Ref, useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import * as THREE from 'three';
 
 /**
- * Palco cinematográfico da landing (tema CLARO): a câmera, em nível dos olhos,
- * percorre a PLANTA REAL de um apartamento — entra pela porta, anda pelo corredor
- * e chega na sala. Ao chegar na sala, emerge uma malha de REDE NEURAL (tons claros)
- * por onde aparecem as informações da ImobIA.
+ * Palco cinematográfico da landing (tema CLARO): uma PLANTA ARQUITETÔNICA real do
+ * apartamento (desenho técnico minimalista — paredes, portas, mobília, legendas).
+ * Conforme o scroll, a "câmera" faz zoom/pan da porta de entrada até a SALA (um
+ * ponto percorre o trajeto), e ao chegar surge uma REDE NEURAL (tons claros) por
+ * onde aparecem as informações da ImobIA.
  *
- * Dirigido por GSAP ScrollTrigger (pin + scrub): o scroll vira `progress` 0→1; um
- * loop lê o progresso e move a câmera pela spline + desenha a rede neural. Respeita
- * prefers-reduced-motion / mobile / sem WebGL (fallback estático). §2.1.
+ * Dirigido por GSAP ScrollTrigger (pin + scrub) → progress 0→1; um loop lê o
+ * progresso e anima o viewBox do SVG + o ponto + a rede neural. Sem WebGL (leve,
+ * determinístico). Respeita prefers-reduced-motion / mobile. §2.1.
  */
-
-const GREEN = 0x12b886;
 
 const seg = (p: number, a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 type Node = { x: number; y: number; vx: number; vy: number };
+type Pt = { x: number; y: number };
+
+// Trajeto do "andar": porta de entrada → hall → centro da sala.
+const WALK: Pt[] = [
+  { x: 480, y: 636 },
+  { x: 480, y: 520 },
+  { x: 480, y: 300 },
+];
+const posAlong = (t: number): Pt => {
+  const total = WALK.length - 1;
+  const f = Math.min(0.9999, Math.max(0, t)) * total;
+  const i = Math.floor(f);
+  const a = WALK[i]!;
+  const b = WALK[i + 1] ?? a;
+  const k = f - i;
+  return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) };
+};
+
+const FULL_VB: [number, number, number, number] = [0, 0, 960, 660];
+const SALA_VB: [number, number, number, number] = [250, 120, 470, 323];
 
 export function CinematicStage() {
   const stageRef = useRef<HTMLDivElement>(null);
-  const glRef = useRef<HTMLCanvasElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const salaHiRef = useRef<SVGRectElement>(null);
+  const avatarRef = useRef<SVGGElement>(null);
   const neuralRef = useRef<HTMLCanvasElement>(null);
   const washRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -34,119 +55,18 @@ export function CinematicStage() {
 
   useEffect(() => {
     const stage = stageRef.current;
-    const glCanvas = glRef.current;
+    const svg = svgRef.current;
     const neuralCanvas = neuralRef.current;
-    if (!stage || !glCanvas || !neuralCanvas) return;
+    if (!stage || !svg || !neuralCanvas) return;
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const small = window.matchMedia('(max-width: 767px)').matches;
     const state = { progress: 0 };
 
-    // ---- Three.js: planta do apartamento (tema claro) ----
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true });
-    } catch {
-      renderer = null;
-    }
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf3f6f5);
-    scene.fog = new THREE.FogExp2(0xf3f6f5, 0.018);
-    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 120);
-
-    const disposables: Array<{ dispose: () => void }> = [];
-    const track = <T extends THREE.BufferGeometry | THREE.Material>(x: T): T => {
-      disposables.push(x);
-      return x;
-    };
-
-    const wallMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }));
-    const floorMat = track(new THREE.MeshStandardMaterial({ color: 0xece5d8, roughness: 1 }));
-    const softMat = track(new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 1 }));
-    const darkMat = track(new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.6 }));
-    const greenMat = track(new THREE.MeshStandardMaterial({ color: GREEN, roughness: 0.9 }));
-
-    const WALL_H = 2.7;
-    // Segmento de parede entre dois pontos (x,z) — extrudado até WALL_H.
-    const wall = (x1: number, z1: number, x2: number, z2: number, thick = 0.18) => {
-      const dx = x2 - x1;
-      const dz = z2 - z1;
-      const len = Math.hypot(dx, dz);
-      const geo = track(new THREE.BoxGeometry(len, WALL_H, thick));
-      const m = new THREE.Mesh(geo, wallMat);
-      m.position.set((x1 + x2) / 2, WALL_H / 2, (z1 + z2) / 2);
-      m.rotation.y = -Math.atan2(dz, dx);
-      scene.add(m);
-    };
-
-    // Piso
-    const floor = new THREE.Mesh(track(new THREE.PlaneGeometry(30, 34)), floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0, -2);
-    scene.add(floor);
-
-    // Perímetro (porta de entrada = vão em x∈[-1,1] na frente z=+6)
-    wall(-6, 6, -1, 6); // frente esquerda
-    wall(1, 6, 6, 6); // frente direita
-    wall(6, 6, 6, -10); // direita
-    wall(6, -10, -6, -10); // fundo
-    wall(-6, -10, -6, 6); // esquerda
-
-    // Quartos laterais (paredes internas com vão de porta) → dá a sensação de planta real
-    wall(2.6, 6, 2.6, 5); // suíte dir (parede + porta em z 3.5..5)
-    wall(2.6, 3.5, 2.6, -3);
-    wall(-2.6, 6, -2.6, 5); // quarto esq
-    wall(-2.6, 3.5, -2.6, -3);
-    // Divisória sala (z=-3) com vão central para a sala
-    wall(-6, -3, -1.6, -3);
-    wall(1.6, -3, 6, -3);
-
-    // Móveis da SALA (z de -3 a -10) — sela o "cheguei na sala"
-    const rug = new THREE.Mesh(track(new THREE.PlaneGeometry(6, 4)), greenMat);
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(0, 0.02, -7);
-    (rug.material as THREE.Material).transparent = true;
-    (rug.material as THREE.Material).opacity = 0.18;
-    scene.add(rug);
-    const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
-      const m = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
-      m.position.set(x, y, z);
-      scene.add(m);
-    };
-    box(3.4, 0.8, 1.1, 0, 0.4, -9.2, softMat); // sofá
-    box(3.4, 0.5, 0.4, 0, 0.9, -9.75, softMat); // encosto
-    box(1.4, 0.45, 0.7, 0, 0.22, -6.4, softMat); // mesa de centro
-    box(2.6, 1.4, 0.12, 0, 1.3, -3.05, darkMat); // TV na divisória
-    box(0.9, 2.0, 0.12, 4.6, 1.1, -9.9, greenMat); // painel/quadro (acento verde)
-
-    // Luz (clara, suave)
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe7e3, 1.15));
-    const dir = new THREE.DirectionalLight(0xffffff, 0.55);
-    dir.position.set(4, 10, 6);
-    scene.add(dir);
-
-    // Caminho da câmera (spline): fora → porta → corredor → sala
-    const path = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.6, 15),
-      new THREE.Vector3(0, 1.6, 6),
-      new THREE.Vector3(0, 1.6, 1.5),
-      new THREE.Vector3(0, 1.6, -3),
-      new THREE.Vector3(0, 1.55, -6.2),
-    ]);
-    const SALA = new THREE.Vector3(0, 1.1, -9.4);
-
-    let mouseX = 0;
-    let mouseY = 0;
-    const onMouse = (e: MouseEvent) => {
-      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
-    };
-
-    // ---- Rede neural (2D, tons claros) ----
+    // ---- rede neural (2D, tons claros) ----
     const nctx = neuralCanvas.getContext('2d');
     let nodes: Node[] = [];
-    const NODE_COUNT = small ? 26 : 46;
+    const NODE_COUNT = small ? 24 : 44;
     const setupNeural = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -155,25 +75,13 @@ export function CinematicStage() {
       nodes = new Array(NODE_COUNT).fill(0).map(() => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: (Math.random() - 0.5) * 0.25,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: (Math.random() - 0.5) * 0.22,
       }));
     };
-
-    const resize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      if (renderer) {
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.5 : 2));
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-      }
-      setupNeural();
-    };
+    const resize = () => setupNeural();
     resize();
     window.addEventListener('resize', resize);
-    if (!reduce && !small) window.addEventListener('mousemove', onMouse);
 
     const setStyle = (el: HTMLElement | null, opacity: number, y: number) => {
       if (!el) return;
@@ -182,28 +90,24 @@ export function CinematicStage() {
       el.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none';
     };
 
-    const tmpLook = new THREE.Vector3();
-    const tmpPos = new THREE.Vector3();
-
     const render = () => {
       const p = state.progress;
-      const t = easeInOut(seg(p, 0.08, 0.8)); // andando pela planta
-      const arrived = easeInOut(seg(p, 0.6, 0.9)); // chegando/na sala
+      const move = easeInOut(seg(p, 0.1, 0.78));
+      const arrived = easeInOut(seg(p, 0.6, 0.88));
 
-      path.getPoint(t, tmpPos);
-      camera.position.copy(tmpPos);
-      camera.position.x += (reduce ? 0 : mouseX * 0.5) * (1 - arrived);
+      // Zoom/pan da planta (anima o viewBox) da visão geral até a sala.
+      const vb = FULL_VB.map((v, i) => lerp(v, SALA_VB[i]!, move));
+      svg.setAttribute('viewBox', `${vb[0]} ${vb[1]} ${vb[2]} ${vb[3]}`);
 
-      // Olha adiante no caminho; ao chegar, foca a sala.
-      path.getPoint(Math.min(t + 0.06, 1), tmpLook);
-      tmpLook.lerp(SALA, arrived);
-      tmpLook.y += reduce ? 0 : mouseY * 0.3;
-      camera.lookAt(tmpLook);
+      // Ponto "andando" pelo trajeto.
+      const pos = posAlong(easeInOut(seg(p, 0.14, 0.78)));
+      if (avatarRef.current) avatarRef.current.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
 
-      if (renderer) renderer.render(scene, camera);
+      // Destaque da sala.
+      if (salaHiRef.current) salaHiRef.current.setAttribute('opacity', String(arrived * 0.14));
 
       // Rede neural
-      const neural = easeInOut(seg(p, 0.6, 0.82));
+      const neural = easeInOut(seg(p, 0.62, 0.85));
       if (nctx) {
         nctx.clearRect(0, 0, neuralCanvas.width, neuralCanvas.height);
         if (neural > 0.01) {
@@ -222,8 +126,7 @@ export function CinematicStage() {
               const b = nodes[j]!;
               const d = Math.hypot(a.x - b.x, a.y - b.y);
               if (d < maxDist) {
-                const alpha = (1 - d / maxDist) * 0.5 * neural;
-                nctx.strokeStyle = `rgba(18, 184, 134, ${alpha})`;
+                nctx.strokeStyle = `rgba(18, 184, 134, ${(1 - d / maxDist) * 0.45 * neural})`;
                 nctx.lineWidth = 1;
                 nctx.beginPath();
                 nctx.moveTo(a.x, a.y);
@@ -241,9 +144,8 @@ export function CinematicStage() {
         }
       }
 
-      // Overlays
-      setStyle(washRef.current, neural * 0.82, 0);
-      setStyle(heroRef.current, 1 - easeInOut(seg(p, 0.02, 0.14)), -easeInOut(seg(p, 0.02, 0.14)) * 36);
+      setStyle(washRef.current, neural * 0.85, 0);
+      setStyle(heroRef.current, 1 - easeInOut(seg(p, 0.02, 0.14)), -easeInOut(seg(p, 0.02, 0.14)) * 34);
       setStyle(hintRef.current, (1 - easeInOut(seg(p, 0.02, 0.12))) * (1 - arrived), 0);
       setStyle(revealRef.current, easeInOut(seg(p, 0.68, 0.9)), (1 - easeInOut(seg(p, 0.68, 0.9))) * 26);
     };
@@ -255,9 +157,8 @@ export function CinematicStage() {
     });
     io.observe(stage);
 
-    // ---- fallback estático ----
-    if (reduce || !renderer) {
-      state.progress = 0.72;
+    if (reduce) {
+      state.progress = 0.74;
       render();
       setStyle(heroRef.current, 1, 0);
       setStyle(revealRef.current, 1, 0);
@@ -265,12 +166,9 @@ export function CinematicStage() {
       return () => {
         window.removeEventListener('resize', resize);
         io.disconnect();
-        renderer?.dispose();
-        disposables.forEach((d) => d.dispose());
       };
     }
 
-    // ---- ScrollTrigger ----
     gsap.registerPlugin(ScrollTrigger);
     const st = ScrollTrigger.create({
       trigger: stage,
@@ -292,23 +190,30 @@ export function CinematicStage() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', onMouse);
       io.disconnect();
       st.kill();
-      renderer?.dispose();
-      disposables.forEach((d) => d.dispose());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <section ref={stageRef} className="relative h-screen w-full overflow-hidden bg-[#f3f6f5]">
-      <canvas ref={glRef} className="absolute inset-0 h-full w-full" />
+      {/* Planta arquitetônica (SVG) */}
+      <svg
+        ref={svgRef}
+        viewBox="0 0 960 660"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden
+      >
+        <FloorPlan salaHiRef={salaHiRef} avatarRef={avatarRef} />
+      </svg>
+
+      {/* Rede neural + wash */}
       <canvas ref={neuralRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-      {/* Clareia o fundo quando a rede neural surge, p/ legibilidade do texto */}
       <div
         ref={washRef}
-        className="pointer-events-none absolute inset-0 opacity-0 [background:radial-gradient(ellipse_70%_60%_at_50%_50%,rgba(243,246,245,0.92),rgba(243,246,245,0.55))]"
+        className="pointer-events-none absolute inset-0 opacity-0 [background:radial-gradient(ellipse_72%_62%_at_50%_50%,rgba(243,246,245,0.94),rgba(243,246,245,0.6))]"
       />
 
       {/* Herói */}
@@ -316,7 +221,7 @@ export function CinematicStage() {
         ref={heroRef}
         className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center will-change-transform"
       >
-        <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/70 px-4 py-1.5 text-xs font-medium text-brand backdrop-blur">
+        <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/80 px-4 py-1.5 text-xs font-medium text-brand backdrop-blur">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-accent" />
           Atende • Qualifica • Agenda — 24/7
         </span>
@@ -325,7 +230,7 @@ export function CinematicStage() {
           <br />
           <span className="text-gradient-brand">A IA cuida do resto.</span>
         </h1>
-        <p className="mt-6 max-w-xl text-base text-slate-600 sm:text-lg">
+        <p className="mt-6 max-w-xl rounded-2xl bg-white/60 px-4 py-2 text-base text-slate-600 backdrop-blur sm:text-lg">
           Role para percorrer o apartamento. A ImobIA conversa no WhatsApp, qualifica em escala e
           agenda visitas — enquanto você fecha negócio.
         </p>
@@ -342,7 +247,7 @@ export function CinematicStage() {
         role para entrar
       </div>
 
-      {/* Revelação (emerge na sala, sobre a rede neural) */}
+      {/* Revelação (na sala, sobre a rede neural) */}
       <div
         ref={revealRef}
         className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center opacity-0 will-change-transform"
@@ -364,7 +269,7 @@ export function CinematicStage() {
           ].map((f) => (
             <li
               key={f}
-              className="flex items-start gap-2 rounded-lg border border-brand/15 bg-white/70 px-3 py-2 text-sm text-slate-700 backdrop-blur"
+              className="flex items-start gap-2 rounded-lg border border-brand/15 bg-white/80 px-3 py-2 text-sm text-slate-700 backdrop-blur"
             >
               <span className="text-brand">▹</span>
               {f}
@@ -373,5 +278,135 @@ export function CinematicStage() {
         </ul>
       </div>
     </section>
+  );
+}
+
+/**
+ * Planta arquitetônica minimalista (desenho técnico) de um apê de 2 quartos:
+ * paredes, vãos de porta com arco de giro, mobília e legendas. Estilo blueprint
+ * claro (papel branco, linhas slate, acento verde no trajeto/sala).
+ */
+function FloorPlan({
+  salaHiRef,
+  avatarRef,
+}: {
+  salaHiRef: Ref<SVGRectElement>;
+  avatarRef: Ref<SVGGElement>;
+}) {
+  const rooms: { name: string; x: number; y: number; w: number; h: number }[] = [
+    { name: 'VARANDA', x: 300, y: 20, w: 360, h: 90 },
+    { name: 'SALA DE ESTAR / JANTAR', x: 300, y: 110, w: 360, h: 330 },
+    { name: 'COZINHA', x: 20, y: 110, w: 280, h: 330 },
+    { name: 'ÁREA', x: 20, y: 440, w: 280, h: 180 },
+    { name: 'HALL', x: 300, y: 440, w: 360, h: 180 },
+    { name: 'SUÍTE', x: 660, y: 110, w: 280, h: 220 },
+    { name: 'BANHO', x: 660, y: 330, w: 280, h: 110 },
+    { name: 'QUARTO', x: 660, y: 440, w: 280, h: 180 },
+  ];
+
+  const WALL = '#334155';
+  const FURN = '#94a3b8';
+  const PAPER = '#ffffff';
+
+  // Vãos de porta: apaga a parede (retângulo cor do papel) + arco de giro.
+  const doorErase: { x: number; y: number; w: number; h: number }[] = [
+    { x: 440, y: 614, w: 80, h: 12 }, // entrada (parede de baixo do hall)
+    { x: 440, y: 434, w: 80, h: 12 }, // hall ↔ sala
+    { x: 430, y: 104, w: 100, h: 12 }, // sala ↔ varanda (correr)
+    { x: 294, y: 210, w: 12, h: 80 }, // sala ↔ cozinha
+    { x: 654, y: 170, w: 12, h: 70 }, // sala ↔ suíte
+    { x: 654, y: 470, w: 12, h: 70 }, // sala ↔ quarto
+    { x: 740, y: 324, w: 60, h: 12 }, // suíte ↔ banho
+    { x: 90, y: 434, w: 80, h: 12 }, // cozinha ↔ área
+  ];
+
+  return (
+    <>
+      {/* papel */}
+      <rect x={0} y={0} width={960} height={660} fill="#f3f6f5" />
+      <rect x={20} y={20} width={920} height={600} fill={PAPER} />
+
+      {/* destaque da sala (fade-in ao chegar) */}
+      <rect ref={salaHiRef} x={300} y={110} width={360} height={330} fill="#12b886" opacity={0} />
+
+      {/* paredes (cômodos) */}
+      <g stroke={WALL} strokeWidth={2.5} fill="none" strokeLinejoin="round">
+        {rooms.map((r) => (
+          <rect key={r.name} x={r.x} y={r.y} width={r.w} height={r.h} />
+        ))}
+      </g>
+
+      {/* vãos de porta (apaga a parede) */}
+      <g>
+        {doorErase.map((d, i) => (
+          <rect key={i} x={d.x} y={d.y} width={d.w} height={d.h} fill={PAPER} />
+        ))}
+      </g>
+      {/* arcos de giro das portas */}
+      <g stroke={FURN} strokeWidth={1.2} fill="none">
+        <path d="M440 620 A80 80 0 0 1 520 620" />
+        <path d="M440 440 A80 80 0 0 0 520 440" />
+        <path d="M300 210 A80 80 0 0 1 300 290" />
+        <path d="M660 170 A70 70 0 0 0 660 240" />
+        <path d="M660 470 A70 70 0 0 0 660 540" />
+      </g>
+
+      {/* mobília (linhas leves) */}
+      <g stroke={FURN} strokeWidth={1.6} fill="none" strokeLinejoin="round">
+        {/* sofá da sala */}
+        <rect x={330} y={340} width={170} height={58} rx={8} />
+        <line x1={330} y1={360} x2={500} y2={360} />
+        {/* mesa de centro */}
+        <rect x={378} y={286} width={74} height={38} rx={4} />
+        {/* TV (parede da varanda) */}
+        <rect x={396} y={120} width={90} height={8} fill={FURN} />
+        {/* mesa de jantar + cadeiras */}
+        <rect x={540} y={180} width={92} height={70} rx={4} />
+        <circle cx={556} cy={168} r={10} />
+        <circle cx={600} cy={168} r={10} />
+        <circle cx={556} cy={262} r={10} />
+        <circle cx={600} cy={262} r={10} />
+        {/* cozinha: bancada em L + fogão */}
+        <path d="M34 124 L34 300 L120 300" />
+        <line x1={70} y1={150} x2={70} y2={230} />
+        <rect x={40} y={150} width={40} height={40} />
+        {/* suíte: cama + criados */}
+        <rect x={700} y={140} width={140} height={100} rx={4} />
+        <line x1={700} y1={170} x2={840} y2={170} />
+        <rect x={676} y={140} width={18} height={30} />
+        {/* quarto: cama */}
+        <rect x={700} y={470} width={130} height={95} rx={4} />
+        <line x1={700} y1={498} x2={830} y2={498} />
+        {/* banho: box + louças */}
+        <circle cx={700} cy={370} r={14} />
+        <rect x={860} y={350} width={40} height={70} rx={4} />
+      </g>
+
+      {/* legendas dos cômodos */}
+      <g fill="#64748b" fontSize={13} fontFamily="ui-sans-serif, system-ui" letterSpacing={1.5} textAnchor="middle">
+        {rooms.map((r) => (
+          <text key={r.name} x={r.x + r.w / 2} y={r.y + 24}>
+            {r.name}
+          </text>
+        ))}
+      </g>
+
+      {/* trajeto (porta → sala) */}
+      <polyline
+        points="480,636 480,520 480,300"
+        fill="none"
+        stroke="#12b886"
+        strokeWidth={2.5}
+        strokeDasharray="6 7"
+        strokeLinecap="round"
+        opacity={0.7}
+      />
+
+      {/* ponto "andando" */}
+      <g ref={avatarRef} transform="translate(480 636)">
+        <circle r={13} fill="#12b886" opacity={0.18} />
+        <circle r={6} fill="#0f6e56" />
+      </g>
+    </>
   );
 }

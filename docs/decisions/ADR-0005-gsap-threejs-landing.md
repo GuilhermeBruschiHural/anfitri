@@ -43,3 +43,16 @@ via escolha registrada, ciente de que fura o allowlist do §1.3.
 - **Stack MIT (Framer Motion + Lenis + Canvas/CSS):** 100% dentro do allowlist,
   ~90% do efeito, mais leve. O humano preferiu GSAP + Three.js real para o máximo
   "wow".
+
+## Adendo (2026-08-13) — pivô do 3D para planta 2D (SVG)
+
+Feedback do humano: o apartamento em 3D procedural (paredes/caixas) ficou com
+aparência de "massinha", longe de uma planta real. Pivotamos: em vez de Three.js
+first-person, a landing usa uma **planta arquitetônica 2D em SVG** (desenho técnico
+minimalista — paredes, portas com arco, mobília, legendas) que a câmera percorre com
+**zoom/pan do viewBox** (GSAP) da porta até a sala, com um ponto "andando" no trajeto;
+ao chegar, surge a **rede neural** (tons claros) + as infos.
+
+Consequência: **Three.js deixou de ser usado** no palco (dep ainda instalada, caso a
+gente volte a um modelo GLTF realista no futuro — ver relatório). Bundle da `/preview`
+caiu para ~154KB First Load (dentro do alvo). **BT-022 resolvido.**
