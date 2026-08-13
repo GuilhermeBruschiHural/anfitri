@@ -52,8 +52,11 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const logger = new Logger('Bootstrap');
-  await app.listen({ port: config.env.API_PORT, host: '0.0.0.0' });
-  logger.log(`API ouvindo em http://0.0.0.0:${config.env.API_PORT} (${config.env.NODE_ENV})`);
+  // Cloud Run (e afins) injeta a porta em `PORT` (8080). Se presente, ela manda;
+  // senão cai no API_PORT (dev/compose). Sempre 0.0.0.0.
+  const port = process.env.PORT ? Number(process.env.PORT) : config.env.API_PORT;
+  await app.listen({ port, host: '0.0.0.0' });
+  logger.log(`API ouvindo em http://0.0.0.0:${port} (${config.env.NODE_ENV})`);
 }
 
 void bootstrap();

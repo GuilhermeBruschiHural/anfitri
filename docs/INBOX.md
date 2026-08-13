@@ -5,11 +5,11 @@
 ## Bloqueantes (alta prioridade)
 
 - [x] **Onboarding automático por QR (Evolution v2.3.7) — FUNCIONAL** (2026-07-23, ADR-0004). Você colou `EVOLUTION_API_URL` + `EVOLUTION_API_KEY` (global). O trial já cria a instância, gera o QR e registra o número **sozinho** (detecção por polling, sem URL público). Validado ao vivo (QR real do seu servidor). Tela em Configurações → WhatsApp → "Conectar por QR Code".
-- [ ] **Falta só a URL PÚBLICA pra receber mensagens.** `EVOLUTION_WEBHOOK_TOKEN` já colado ✅. Nosso lado do recebimento foi **validado** (simulei o evento `messages.upsert` → lead criado → IA respondeu). Só falta a Evolution conseguir ENTREGAR as mensagens reais no nosso webhook — precisa da API num **endereço público**:
-  - **Recomendado (estável): deploy da API no seu Oracle** (Docker/compose prontos) → `EVOLUTION_WEBHOOK_URL=https://api.seu-dominio`. Permanente, production-like.
-  - **Rápido (efêmero): túnel** (cloudflared/ngrok) na sua máquina → `EVOLUTION_WEBHOOK_URL=<url do túnel>` → conecta um número por QR → manda msg → IA responde. (Não tenho túnel instalado aqui; roda no seu lado.)
-  - Quando `EVOLUTION_WEBHOOK_URL` apontar p/ algo alcançável, eu configuro o webhook da instância **automaticamente** no create.
-  - ⚠️ §11.1: modo Baileys é não oficial (risco de ban) — ok p/ número de teste; produção reavaliar.
+- [ ] **URL pública p/ receber mensagens — via Cloud Run + Neon (guia pronto).** A e2-micro (1GB) não aguenta API+Postgres além da Evolution, então a API vai pra **Cloud Run** (serverless, off-VPS) e o banco pro **Neon** (Postgres gerenciado). Nosso lado do recebimento já foi validado (simulei `messages.upsert` → lead → IA respondeu). Guia turnkey em **[docs/deploy-cloudrun.md](deploy-cloudrun.md)** + Cloud Build em `infra/cloudbuild.api.yaml`; a API já respeita a `PORT` da Cloud Run. **Preciso de você:**
+  - criar um **Postgres no Neon** (free) → me passar as connection strings **pooled** (app) e **direct** (migrations);
+  - confirmar o **projeto GCP** (pode ser o do seu Firebase);
+  - rodar os comandos do guia (ou me passar os valores que eu deixo os comandos prontos). Depois do deploy, `EVOLUTION_WEBHOOK_URL` = URL da Cloud Run e o webhook das instâncias se autoconfigura.
+  - ⚠️ §11.1: Baileys não oficial (risco de ban) — ok p/ teste; produção reavaliar.
 - [ ] **Credenciais Meta** (caminho oficial p/ produção): `META_APP_SECRET` + `META_WEBHOOK_VERIFY_TOKEN`. Não bloqueia o teste via Evolution. Ver [pending-validation/2026-07-09-02](pending-validation/2026-07-09-02-ia-modelo-custo-chaves.md).
 - [ ] **Colocar `ANTHROPIC_API_KEY` (+ `ENCRYPTION_KEY`) no `.env`** quando puder: assim eu **acendo a IA real** e rodo a **bateria de validação (§3.5)** com `pnpm --filter @imobia/ai test:battery` — ela testa 12 cenários (saudação/LGPD, escalonamento, anti-alucinação de preço, anti-vazamento) e gera o relatório em `docs/ai-validation-reports/`. Enquanto isso a bateria já está pronta e passa em CI contra o mock.
 
